@@ -1,46 +1,80 @@
-import { addDoc, collection } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js"
-import { ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-storage.js"
+import { initMap,map }
+from "./map.js";
 
-import { getLocation } from "./geo.js"
-import { getDeviceId } from "./device.js"
+import { db }
+from "./firebase.js";
 
-export async function publishAnnouncement(){
+import {
+collection,
+addDoc
+}
+from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-const file = document.getElementById("imageInput").files[0]
+let selectedLat = null;
+let selectedLng = null;
+let tempMarker = null;
 
-const description = document.getElementById("description").value
+initMap();
 
-const location = await getLocation()
+map.on("click",(e)=>{
 
-const deviceId = getDeviceId()
+selectedLat = e.latlng.lat;
+selectedLng = e.latlng.lng;
 
-let imageUrl = ""
+if(tempMarker){
 
-if(file){
-
-const storageRef = ref(window.storage,"images/"+Date.now())
-
-await uploadBytes(storageRef,file)
-
-imageUrl = await getDownloadURL(storageRef)
+map.removeLayer(tempMarker);
 
 }
 
-await addDoc(collection(window.db,"announcements"),{
+tempMarker =
+L.marker([selectedLat,selectedLng])
+.addTo(map);
+
+});
+
+document
+.getElementById("publishBtn")
+.addEventListener("click", async ()=>{
+
+const description =
+document.getElementById("description").value;
+
+if(!selectedLat){
+
+alert("Selecciona ubicación en el mapa");
+
+return;
+
+}
+
+const report = {
 
 description: description,
-image: imageUrl,
+lat: selectedLat,
+lng: selectedLng,
+timestamp: Date.now()
 
-lat: location.lat,
-lng: location.lng,
+};
 
-deviceId: deviceId,
-createdAt: Date.now()
+try{
 
-})
+await addDoc(
+collection(db,"reports"),
+report
+);
 
-alert("Anuncio publicado")
+alert("Reporte publicado");
 
-window.location.href="index.html"
+window.location.href = "index.html";
 
 }
+catch(error){
+
+console.error(error);
+
+alert("Error publicando reporte");
+
+}
+
+});

@@ -1,19 +1,9 @@
-self.addEventListener("install",event=>{
+self.addEventListener("install", event => {
 
-event.waitUntil(
+console.log("Service Worker instalado");
 
-caches.open("rescue-cache").then(cache=>{
+});
 
-return cache.addAll([
+self.addEventListener("fetch", event => {
 
-"/",
-"/index.html",
-"/css/styles.css"
-
-])
-
-})
-
-)
-
-})
+});

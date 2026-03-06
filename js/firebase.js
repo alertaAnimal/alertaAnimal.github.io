@@ -1,29 +1,22 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js"
-import { getFirestore } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js"
-import { getStorage } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-storage.js"
+import { initializeApp }
+from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 
-let db
-let storage
-
-export function initFirebase(){
+import {
+getFirestore
+}
+from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
 
-apiKey: "YOUR_KEY",
-authDomain: "YOUR_DOMAIN",
-projectId: "YOUR_PROJECT",
-storageBucket: "YOUR_BUCKET",
-messagingSenderId: "XXX",
-appId: "XXX"
+apiKey: "AIzaSyAQjDb5_fIPq70ddrExNPjKU7XniMO8qpY",
+authDomain: "rescate-animal-df7d5.firebaseapp.com",
+projectId: "rescate-animal-df7d5",
+storageBucket: "rescate-animal-df7d5.firebasestorage.app",
+messagingSenderId: "1029172231626",
+appId: "1:1029172231626:web:fc11ef50dde50908cfe333"
 
-}
+};
 
-const app = initializeApp(firebaseConfig)
+const app = initializeApp(firebaseConfig);
 
-db = getFirestore(app)
-storage = getStorage(app)
-
-window.db = db
-window.storage = storage
-
-}
+export const db = getFirestore(app);

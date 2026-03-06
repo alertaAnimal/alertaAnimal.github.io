@@ -1,53 +1,37 @@
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
+
 <meta charset="UTF-8">
-<title>Animal Rescue</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
 
-<link rel="stylesheet" href="css/styles.css">
+<title>Rescate Animal</title>
 
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<link rel="stylesheet" href="CSS/styles.css">
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link rel="stylesheet"
+href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 
 </head>
 
 <body>
 
-<header>
-<title>Alerta Animal</title>
-</header>
+<h1>Rescate Animal</h1>
 
 <div id="map"></div>
 
-<button id="reportButton" onclick="location.href='report.html'">
-Reportar avistamiento
-</button>
+<a class="reportButton" href="report.html">
+Publicar avistamiento
+</a>
 
-<script type="module">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
-import { initFirebase } from "./js/firebase.js"
-import { initMap } from "./js/map.js"
-import { getDeviceId } from "./js/device.js"
+<script type="module" src="js/app.js"></script>
 
-initFirebase()
-getDeviceId()
-initMap()
+</body>
 
-createReport({
-  type: "lost",
-  animal: "dog",
-  description: "brown dog with collar",
-  lat: -34.6037,
-  lng: -58.3816,
-  timestamp: Date.now(),
-  contact: ""
-});
-
-
-loadReports();
-
-</script>
+</html>
 
 <script type="module">
   // Import the functions you need from the SDKs you need
@@ -73,8 +57,3 @@ loadReports();
   // hacemos la db accesible globalmente
   window.db = db;
 </script>
-
-
-
-</body>
-</html>

@@ -1,43 +1,41 @@
-import { collection, addDoc } 
+import { initMap,map }
+from "./map.js";
+
+import { locateUser }
+from "./geo.js";
+
+import { db }
+from "./firebase.js";
+
+import {
+collection,
+getDocs
+}
 from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-async function createReport(reportData) {
+async function loadReports(){
 
-  try {
+const snapshot =
+await getDocs(collection(db,"reports"));
 
-    const docRef = await addDoc(
-      collection(window.db, "reports"),
-      reportData
-    );
+snapshot.forEach(doc=>{
 
-    console.log("Report created:", docRef.id);
+const data = doc.data();
 
-  } catch (error) {
+L.marker([data.lat,data.lng])
+.addTo(map)
+.bindPopup(data.description);
 
-    console.error("Error creating report:", error);
-
-  }
-
+});
 
 }
 
+window.onload = async ()=>{
 
-import { getDocs } 
-from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+initMap();
 
-async function loadReports() {
+locateUser();
 
-  const querySnapshot = await getDocs(
-    collection(window.db, "reports")
-  );
+await loadReports();
 
-  querySnapshot.forEach((doc) => {
-
-    const data = doc.data();
-
-    console.log(data);
-
-  });
-
-}
-
+};

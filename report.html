@@ -2,35 +2,42 @@
 <html lang="es">
 
 <head>
-<meta charset="UTF-8">
-<title>Reportar Animal</title>
 
-<link rel="stylesheet" href="css/styles.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Nuevo reporte</title>
+
+<link rel="stylesheet" href="CSS/styles.css">
+
+<link rel="stylesheet"
+href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 
 </head>
 
 <body>
 
-<h2>Reportar avistamiento</h2>
+<h1>Nuevo avistamiento</h1>
 
-<input type="file" id="imageInput" accept="image/*" capture="environment">
+<div id="map"></div>
 
-<textarea id="description" placeholder="Descripción del animal"></textarea>
+<div class="form">
 
-<button id="publishButton">Publicar</button>
+<textarea
+id="description"
+placeholder="Describe al animal...">
+</textarea>
 
-<script type="module">
+<button id="publishBtn">
+Publicar reporte
+</button>
 
-import { initFirebase } from "./js/firebase.js"
-import { publishAnnouncement } from "./js/report.js"
+</div>
 
-initFirebase()
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
-document
-.getElementById("publishButton")
-.addEventListener("click", publishAnnouncement)
-
-</script>
+<script type="module" src="js/report.js"></script>
 
 </body>
+
 </html>

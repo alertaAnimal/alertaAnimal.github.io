@@ -1,15 +1,6 @@
-export function getDeviceId(){
+export function isMobile(){
 
-let deviceId = localStorage.getItem("deviceId")
-
-if(!deviceId){
-
-deviceId = crypto.randomUUID()
-
-localStorage.setItem("deviceId", deviceId)
-
-}
-
-return deviceId
+return /Android|iPhone|iPad|iPod/i
+.test(navigator.userAgent);
 
 }

@@ -1,24 +1,20 @@
-export function getLocation(){
+import { map } from "./map.js";
 
-return new Promise((resolve, reject)=>{
+export function locateUser(){
 
-navigator.geolocation.getCurrentPosition(
+if(!navigator.geolocation) return;
 
-pos => {
+navigator.geolocation.getCurrentPosition(position=>{
 
-resolve({
+const lat = position.coords.latitude;
+const lng = position.coords.longitude;
 
-lat: pos.coords.latitude,
-lng: pos.coords.longitude
+map.setView([lat,lng],15);
 
-})
+L.marker([lat,lng])
+.addTo(map)
+.bindPopup("Tu ubicación");
 
-},
-
-err => reject(err)
-
-)
-
-})
+});
 
 }
