@@ -1,0 +1,389 @@
+:root{
+    --yellow:#FFD93D;
+    --yellow-soft:#FFF6C4;
+    --green:#4CAF50;
+    --dark:#222;
+}
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+html{
+    scroll-behavior:smooth;
+}
+
+body{
+    font-family:Arial,sans-serif;
+    background:var(--yellow-soft);
+    overflow-x:hidden;
+}
+
+/* ==========================
+   FONDO FLOTANTE
+========================== */
+
+.background-gallery{
+    position:fixed;
+    inset:0;
+    z-index:-1;
+    overflow:hidden;
+}
+
+.background-gallery img{
+    position:absolute;
+    opacity:.12;
+    width:350px;
+    border-radius:20px;
+    animation:float 15s infinite ease-in-out;
+}
+
+.background-gallery img:nth-child(1){
+    top:10%;
+    left:5%;
+}
+
+.background-gallery img:nth-child(2){
+    top:50%;
+    left:70%;
+}
+
+.background-gallery img:nth-child(3){
+    top:70%;
+    left:10%;
+}
+
+.background-gallery img:nth-child(4){
+    top:15%;
+    right:5%;
+}
+
+@keyframes float{
+
+    0%{
+        transform:translateY(0);
+    }
+
+    50%{
+        transform:translateY(-25px);
+    }
+
+    100%{
+        transform:translateY(0);
+    }
+
+}
+
+/* ==========================
+   NAVBAR
+========================== */
+
+nav{
+    position:sticky;
+    top:0;
+    z-index:100;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:20px 10%;
+    background:rgba(255,217,61,.95);
+    backdrop-filter:blur(10px);
+    box-shadow:0 5px 20px rgba(0,0,0,.08);
+}
+
+nav h1{
+    color:var(--green);
+    font-size:2rem;
+}
+
+nav ul{
+    display:flex;
+    gap:25px;
+    list-style:none;
+}
+
+nav a{
+    text-decoration:none;
+    color:var(--dark);
+    font-weight:bold;
+}
+
+/* ==========================
+   HERO
+========================== */
+
+.hero{
+    min-height:90vh;
+
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+
+    text-align:center;
+
+    background:
+    linear-gradient(
+        rgba(255,217,61,.85),
+        rgba(255,245,180,.85)
+    );
+
+    padding:40px;
+}
+
+.hero h2{
+    color:var(--green);
+    font-size:5rem;
+    font-weight:900;
+    text-transform:uppercase;
+    margin-bottom:10px;
+}
+
+.hero h3{
+    color:var(--green);
+    font-size:2rem;
+    margin-bottom:20px;
+}
+
+.hero p{
+    max-width:700px;
+    font-size:1.2rem;
+    line-height:1.7;
+    margin-bottom:30px;
+}
+
+.hero button{
+    background:var(--green);
+    color:white;
+    border:none;
+    padding:18px 45px;
+    border-radius:50px;
+    font-size:1.1rem;
+    cursor:pointer;
+    transition:.3s;
+}
+
+.hero button:hover{
+    transform:scale(1.05);
+}
+
+/* ==========================
+   SECCIONES
+========================== */
+
+section{
+    padding:80px 10%;
+    backdrop-filter:blur(10px);
+}
+
+section h2{
+    text-align:center;
+    color:var(--green);
+    margin-bottom:40px;
+    font-size:2.5rem;
+}
+
+/* ==========================
+   OFERTAS
+========================== */
+
+#ofertas{
+    background:rgba(255,231,106,.75);
+}
+
+.carousel{
+    position:relative;
+    height:350px;
+}
+
+.slide{
+    position:absolute;
+    inset:0;
+    opacity:0;
+    transition:.5s;
+    text-align:center;
+}
+
+.slide.active{
+    opacity:1;
+}
+
+.slide img{
+    height:220px;
+    border-radius:20px;
+}
+
+.slide h3{
+    margin-top:15px;
+    color:var(--green);
+}
+
+.slide span{
+    font-size:1.3rem;
+    font-weight:bold;
+}
+
+/* ==========================
+   PRODUCTOS
+========================== */
+
+#productos{
+    background:rgba(255,255,255,.45);
+}
+
+.products-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
+    gap:25px;
+}
+
+.product-card{
+    background:rgba(255,255,255,.92);
+    border-radius:20px;
+    padding:20px;
+    text-align:center;
+    border:3px solid rgba(255,217,61,.6);
+    box-shadow:0 10px 25px rgba(0,0,0,.08);
+    transition:.3s;
+}
+
+.product-card:hover{
+    transform:translateY(-10px);
+}
+
+.product-card img{
+    width:100%;
+    height:220px;
+    object-fit:cover;
+    border-radius:15px;
+}
+
+.product-card h3{
+    margin-top:15px;
+    color:var(--green);
+}
+
+.product-card p{
+    margin:10px 0;
+    font-size:1.2rem;
+    font-weight:bold;
+}
+
+.product-card button{
+    background:var(--green);
+    color:white;
+    border:none;
+    padding:12px 20px;
+    border-radius:30px;
+    cursor:pointer;
+}
+
+/* ==========================
+   BENEFICIOS
+========================== */
+
+.benefits{
+    display:flex;
+    justify-content:space-around;
+    gap:20px;
+    flex-wrap:wrap;
+    background:var(--yellow);
+    font-size:1.2rem;
+    font-weight:bold;
+    text-align:center;
+}
+
+.benefits div{
+    padding:20px;
+}
+
+/* ==========================
+   MAPA
+========================== */
+
+#ubicacion{
+    background:rgba(255,255,255,.45);
+}
+
+#ubicacion iframe{
+    width:100%;
+    height:450px;
+    border:none;
+    border-radius:20px;
+}
+
+/* ==========================
+   FOOTER
+========================== */
+
+footer{
+    background:#222;
+    color:white;
+    text-align:center;
+    padding:40px;
+}
+
+footer h3{
+    margin-bottom:10px;
+}
+
+/* ==========================
+   WHATSAPP
+========================== */
+
+.whatsapp-btn{
+    position:fixed;
+    right:25px;
+    bottom:25px;
+
+    width:70px;
+    height:70px;
+
+    background:#25D366;
+    color:white;
+
+    border-radius:50%;
+
+    display:flex;
+    justify-content:center;
+    align-items:center;
+
+    font-size:2rem;
+
+    text-decoration:none;
+
+    z-index:1000;
+
+    box-shadow:0 5px 20px rgba(0,0,0,.3);
+}
+
+.whatsapp-btn:hover{
+    transform:scale(1.08);
+}
+
+/* ==========================
+   MOBILE
+========================== */
+
+@media(max-width:768px){
+
+    nav{
+        flex-direction:column;
+        gap:15px;
+    }
+
+    .hero h2{
+        font-size:3rem;
+    }
+
+    .hero h3{
+        font-size:1.5rem;
+    }
+
+    .products-grid{
+        grid-template-columns:1fr;
+    }
+
+}

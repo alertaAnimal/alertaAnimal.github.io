@@ -2,58 +2,174 @@
 <html lang="es">
 
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Scooby Pet Shop</title>
 
-<title>Rescate Animal</title>
+    <link rel="stylesheet" href="styles.css">
 
-<link rel="stylesheet" href="CSS/styles.css">
-
-<link rel="stylesheet"
-href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
-
+    <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 </head>
 
 <body>
 
-<h1>Rescate Animal</h1>
+    <!-- Fondo flotante -->
+    <div class="background-gallery">
+        <img src="img/local1.jpg" alt="">
+        <img src="img/perro1.jpg" alt="">
+        <img src="img/gato1.jpg" alt="">
+        <img src="img/local2.jpg" alt="">
+    </div>
 
-<div id="map"></div>
+    <!-- Whatsapp -->
+    <a href="https://wa.me/5491111111111"
+        class="whatsapp-btn"
+        target="_blank">
 
-<a class="reportButton" href="report.html">
-Publicar avistamiento
-</a>
+        <i class="fab fa-whatsapp"></i>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    </a>
 
-<script type="module" src="js/app.js"></script>
+    <header>
+
+        <nav>
+
+            <h1>Scooby</h1>
+
+            <ul>
+                <li><a href="#ofertas">Ofertas</a></li>
+                <li><a href="#productos">Productos</a></li>
+                <li><a href="#ubicacion">Ubicación</a></li>
+            </ul>
+
+        </nav>
+
+        <div class="hero">
+
+            <h2>Scooby Pet Shop</h2>
+
+            <h3>Todo para tu mejor amigo</h3>
+
+            <p>
+                Alimentos, juguetes, accesorios y todo lo que tu mascota
+                necesita para vivir feliz.
+            </p>
+
+            <button>Comprar Ahora</button>
+
+        </div>
+
+    </header>
+
+    <section id="ofertas">
+
+        <h2>🔥 EN OFERTA</h2>
+
+        <div class="carousel">
+
+            <div class="slide active">
+                <img src="img/oferta1.jpg" alt="">
+                <h3>Balanceado Premium</h3>
+                <span>$12.999</span>
+            </div>
+
+            <div class="slide">
+                <img src="img/oferta2.jpg" alt="">
+                <h3>Cama Deluxe</h3>
+                <span>$24.999</span>
+            </div>
+
+            <div class="slide">
+                <img src="img/oferta3.jpg" alt="">
+                <h3>Juguete Mordedor</h3>
+                <span>$5.499</span>
+            </div>
+
+        </div>
+
+    </section>
+
+    <section id="productos">
+
+        <h2>Nuestros Productos</h2>
+
+        <div class="products-grid">
+
+            <div class="product-card">
+                <img src="img/producto1.jpg" alt="">
+                <h3>Alimento Adulto</h3>
+                <p>$14.999</p>
+                <button>Agregar al carrito</button>
+            </div>
+
+            <div class="product-card">
+                <img src="img/producto2.jpg" alt="">
+                <h3>Correa Premium</h3>
+                <p>$8.999</p>
+                <button>Agregar al carrito</button>
+            </div>
+
+            <div class="product-card">
+                <img src="img/producto3.jpg" alt="">
+                <h3>Cama Grande</h3>
+                <p>$22.999</p>
+                <button>Agregar al carrito</button>
+            </div>
+
+            <div class="product-card">
+                <img src="img/producto4.jpg" alt="">
+                <h3>Juguete Pelota</h3>
+                <p>$3.999</p>
+                <button>Agregar al carrito</button>
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="benefits">
+
+        <div>
+            🚚 Envíos en Avellaneda y alrededores
+        </div>
+
+        <div>
+            🐾 Atención especializada
+        </div>
+
+        <div>
+            ⭐ Productos seleccionados
+        </div>
+
+    </section>
+
+    <section id="ubicacion">
+
+        <h2>Encontranos</h2>
+
+        <iframe
+            src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d13134.447740020344!2d-58.369!3d-34.661"
+            allowfullscreen=""
+            loading="lazy">
+        </iframe>
+
+    </section>
+
+    <footer>
+
+        <h3>Scooby Pet Shop</h3>
+
+        <p>Horario: Lunes a Sábado 9:00 - 20:00</p>
+
+        <p>Teléfono: (011) 1111-1111</p>
+
+    </footer>
+
+    <script src="script.js"></script>
 
 </body>
 
 </html>
-
-<script type="module">
-  // Import the functions you need from the SDKs you need
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-app.js";
-  // TODO: Add SDKs for Firebase products that you want to use
-  // https://firebase.google.com/docs/web/setup#available-libraries
-
-  // Your web app's Firebase configuration
-  const firebaseConfig = {
-    apiKey: "AIzaSyAQjDb5_fIPq70ddrExNPjKU7XniMO8qpY",
-    authDomain: "rescate-animal-df7d5.firebaseapp.com",
-    projectId: "rescate-animal-df7d5",
-    storageBucket: "rescate-animal-df7d5.firebasestorage.app",
-    messagingSenderId: "1029172231626",
-    appId: "1:1029172231626:web:fc11ef50dde50908cfe333"
-  };
-
-  // Initialize Firebase
-  const app = initializeApp(firebaseConfig);
-
-  const db = getFirestore(app);
-
-  // hacemos la db accesible globalmente
-  window.db = db;
-</script>
+```
