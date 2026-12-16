@@ -1,4 +1,8 @@
 import { useMemo, useState } from 'react'
+import { createAuthService, type AuthService } from './auth/auth'
+import { AuthControls } from './auth/AuthControls'
+import { SignInDialog } from './auth/SignInDialog'
+import { useAuth } from './auth/useAuth'
 import { MapView } from './map/MapView'
 import { useGeolocation } from './map/useGeolocation'
 import { DEFAULT_FILTERS, filterSightings, type Filters } from './sightings/filters'
@@ -13,10 +17,15 @@ import { ThemeToggle } from './theme/ThemeToggle'
 import { useTheme } from './theme/useTheme'
 import { useNow } from './useNow'
 
-/** `source` is for tests; by default the Supabase one is built from the VITE_SUPABASE_* variables. */
-export default function App({ source: injected }: { source?: SightingsSource | null }) {
+type Props = { source?: SightingsSource | null; auth?: AuthService | null }
+
+/** `source` and `auth` are for tests; by default the Supabase ones are built from the VITE_SUPABASE_* variables. */
+export default function App({ source: injected, auth: injectedAuth }: Props) {
   const { preference, theme, choose } = useTheme()
   const source = useMemo(() => (injected !== undefined ? injected : createSightingsSource(import.meta.env)), [injected])
+  const auth = useMemo(() => (injectedAuth !== undefined ? injectedAuth : createAuthService(import.meta.env)), [injectedAuth])
+  const { user, ready } = useAuth(auth)
+  const [signInOpen, setSignInOpen] = useState(false)
   const { sightings, status, loadError, requestArea } = useSightings(source)
   const geo = useGeolocation()
   const now = useNow()
@@ -59,7 +68,10 @@ export default function App({ source: injected }: { source?: SightingsSource | n
         <span className="brand">
           Alerta<span>Animal</span>
         </span>
-        <ThemeToggle preference={preference} onChange={choose} />
+        <div className="topbar-actions">
+          <AuthControls user={user} ready={ready} onSignIn={() => setSignInOpen(true)} onSignOut={() => void auth?.signOut()} />
+          <ThemeToggle preference={preference} onChange={choose} />
+        </div>
       </header>
 
       <div className="layout">
@@ -102,6 +114,7 @@ export default function App({ source: injected }: { source?: SightingsSource | n
           <SightingList rows={rows} now={now} onSelect={openSighting} />
         </aside>
       </div>
+      {signInOpen && <SignInDialog auth={auth} onClose={() => setSignInOpen(false)} />}
     </div>
   )
 }

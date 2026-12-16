@@ -1,6 +1,6 @@
 /// <reference types="vitest/config" />
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
@@ -30,6 +30,12 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test-setup.ts'],
     // Tests never talk to a real Supabase project, even if the developer has an .env.local.
-    env: { VITE_SUPABASE_URL: '', VITE_SUPABASE_ANON_KEY: '' },
+    // The RLS tests (npm run test:db) read the separate TEST project's URL and key from the
+    // shell or from the git-ignored local env file for the "test" mode.
+    env: {
+      ...loadEnv('test', process.cwd(), 'TEST_SUPABASE_'),
+      VITE_SUPABASE_URL: '',
+      VITE_SUPABASE_ANON_KEY: '',
+    },
   },
 })

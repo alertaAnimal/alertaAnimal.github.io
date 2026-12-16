@@ -1,4 +1,5 @@
-import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { getSupabaseClient } from '../supabaseClient'
 import { parseDeletedId, parseSighting, parseSightings } from './schema'
 import type { Bbox, ConnectionStatus, Sighting, SightingsHandlers, SightingsSource } from './source'
 
@@ -57,8 +58,6 @@ export function createSupabaseSource(client: SupabaseClientLike): SightingsSourc
 
 /** A Supabase-backed source, or null when the project URL or anon key is missing. */
 export function createSightingsSource(env: Record<string, string | undefined>): SightingsSource | null {
-  const url = env.VITE_SUPABASE_URL
-  const key = env.VITE_SUPABASE_ANON_KEY
-  if (!url || !key) return null
-  return createSupabaseSource(createClient(url, key))
+  const client = getSupabaseClient(env)
+  return client ? createSupabaseSource(client) : null
 }

@@ -10,6 +10,8 @@
   --color-text-muted: #56606d;
   --color-primary: #e8590c;
   --color-on-primary: #ffffff;
+  /* Primary darkened so text on it keeps AA contrast (>= 4.5:1). */
+  --color-primary-strong: #ba470a;
   --color-secondary: #0b7285;
   --color-map-placeholder: #e9f0e4;
   --tag-lost: #b4470a;
@@ -36,6 +38,7 @@
   --color-text-muted: #9aa5b1;
   --color-primary: #ff7a2e;
   --color-on-primary: #1a0d05;
+  --color-primary-strong: #cc6225;
   --color-secondary: #3bc9db;
   --color-map-placeholder: #1d2428;
   --tag-lost: #ff9a5c;
@@ -102,6 +105,233 @@ body {
 .icon-button:focus-visible {
   outline: 3px solid var(--color-secondary);
   outline-offset: 2px;
+}
+
+.topbar-actions {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Buttons: 48 px tall for thumbs. */
+.btn {
+  min-height: var(--tap-size);
+  padding: 0 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.btn:focus-visible {
+  outline: 3px solid var(--color-secondary);
+  outline-offset: 2px;
+}
+
+.btn-primary {
+  background: var(--color-primary-strong);
+  color: var(--color-on-primary);
+}
+
+.btn-outline {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border-color: var(--color-border-strong);
+}
+
+.btn-quiet {
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+}
+
+.btn-compact {
+  padding: 0 14px;
+}
+
+/* Signed-in user in the top bar. */
+.auth-user {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.avatar {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-secondary);
+  color: var(--color-on-primary);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.auth-name {
+  max-width: 14ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Sign-in sheet (brief 04): bottom sheet on phones, centered card on desktop. */
+.auth-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgb(0 0 0 / 50%);
+}
+
+.auth-sheet {
+  width: 100%;
+  max-width: 440px;
+  max-height: 100%;
+  overflow-y: auto;
+  background: var(--color-bg);
+  color: var(--color-text);
+  border-radius: 24px 24px 0 0;
+}
+
+.auth-hero {
+  padding: 28px 24px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--color-primary-strong);
+  color: var(--color-on-primary);
+}
+
+.auth-logo {
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  background: var(--color-surface);
+  color: var(--color-primary-strong);
+  font-size: 28px;
+  font-weight: 800;
+}
+
+.auth-title {
+  font-size: 28px;
+  font-weight: 800;
+}
+
+.auth-tagline {
+  font-size: 16px;
+}
+
+.auth-body {
+  padding: 20px 24px calc(24px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.auth-label {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.auth-input {
+  min-height: var(--tap-size);
+  padding: 0 14px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 12px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 16px;
+}
+
+.auth-input::placeholder {
+  color: var(--color-text-muted);
+}
+
+.auth-input:focus-visible {
+  outline: 3px solid var(--color-secondary);
+  outline-offset: 2px;
+}
+
+.auth-input[aria-invalid='true'] {
+  border-color: var(--tag-injured);
+}
+
+.auth-error {
+  color: var(--tag-injured);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--color-border-strong);
+}
+
+.auth-google-mark {
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #4285f4;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.auth-privacy {
+  color: var(--color-text-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+@media (min-width: 600px) {
+  .auth-backdrop {
+    align-items: center;
+  }
+
+  .auth-sheet {
+    max-height: calc(100% - 32px);
+    border-radius: var(--radius-card);
+    box-shadow: 0 2px 12px rgb(0 0 0 / 30%);
+  }
 }
 
 /* Mobile: map on top, list as a bottom panel. */

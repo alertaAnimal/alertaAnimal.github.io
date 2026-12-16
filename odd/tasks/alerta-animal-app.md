@@ -20,8 +20,8 @@ Stack: Vite + React + TypeScript PWA, MapLibre GL + OpenFreeMap, Supabase (Postg
 | ID | Specs | Route | Status | Commit |
 | --- | --- | --- | --- | --- |
 | T1 | S7, S8 | inline | done | 08af71a |
-| T2 | S4, S8, S9 (map, store, geolocation, filters, list, map theme) | worker (context backstop) | done, awaiting user commit | — |
-| T3 | S5, S6 (schema, PostGIS, RLS, auth) — high risk, plan needs user approval before code | inline | pending (plan) | — |
+| T2 | S4, S8, S9 (map, store, geolocation, filters, list, map theme) | worker (context backstop) | done | 1d5d562 |
+| T3 | S5, S6 (schema, PostGIS, RLS, auth) — high risk, plan approved (L10) | worker (context backstop) | done, awaiting user commit | — |
 | T4 | S1, S2, S9 (report flow, photos, geocoding) | inline | pending | — |
 | T5 | S3 (comment thread with replies) | inline | pending | — |
 | T6 | S9 polish, abuse limits, deploy (deploy needs approval) | inline | pending | — |
@@ -34,6 +34,15 @@ T2: live read-only map in `app/`. MapLibre GL with OpenFreeMap styles (`https://
 - Realtime: `postgres_changes` on `public.sightings` (INSERT, UPDATE, DELETE); a row with `closed_at` set or a DELETE removes the pin.
 - Rows from the network are validated (Zod) before entering the store; invalid rows are dropped.
 Supabase client reads `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`; when missing, the app still shows the map and a clear notice that data is not configured. Data access sits behind an app-owned `SightingsSource` interface so tests use a fake.
+T3 (approved plan, L10): one SQL migration in `supabase/migrations/` (repo root) plus the auth UI in `app/`.
+- Tables: `profiles` (display name 2–40 chars, created automatically on sign-up from the chosen name or Google's name; everyone reads, each user edits their own); `sightings` (exactly the T2 contract; public location rounded to ~50 m; GiST index on the point; everyone reads, including signed-out visitors; signed-in users create; only the author edits or closes); `sighting_locations` (exact location, only the author reads/writes); `sighting_photos` (everyone reads, the sighting's author writes); `comments` (`parent_id` reply to a comment of the same sighting, one level only; everyone reads, signed-in users write; deleting hides the text instead of removing the row).
+- Exact location lives in a separate table so Realtime works under RLS and others only ever receive the rounded location.
+- Photos: public-read storage bucket; each user uploads only into their own folder; max 5 MB; WebP or JPEG only.
+- `sightings_in_bbox` returns open sightings in the visible area, max 500 (T2 contract).
+- Login: Supabase anonymous sign-in with the display name in the profile; Google as an option (the user configures the Google keys in the Supabase dashboard). Captcha (Turnstile) and hourly posting limits are T6.
+- Statuses: lost, injured, with_me, rescued ("avistado" dropped).
+- Tests of the RLS rules run against a second Supabase project used only for tests; they are skipped when its connection env vars are absent. The user creates both projects and applies the migration.
+
 Status labels (es-AR): lost "Perdido", injured "Herido", with_me "Lo tiene alguien", rescued "Rescatado"; species: dog "Perro", cat "Gato", other "Otro". Pending user approval with the T3 plan.
 
 ## Log
@@ -47,3 +56,7 @@ Status labels (es-AR): lost "Perdido", injured "Herido", with_me "Lo tiene algui
 - L7 (user): "dame el commit message en ingles para commitear T1 a DV" / "hecho el commit" → commit 08af71a landed on feat/alerta-animal-app (includes design/ and docs/). "continua con T2".
 - L8 (user): "cuando necesites configurar la base de datos, avisame para que cree la que vamos a usar".
 - L9 (evidence T2): worker implementation; parent found in a real browser that tiles never loaded (maplibre worker URL broken by Vite pre-bundling, and the production build did not emit the worker) → fixed with `?url` import + `setWorkerUrl` (app/src/map/MapView.tsx), regression test app/src/map/worker.test.ts; checked tiles render in dev and in the production build, light and dark. Independent verify: S4, S8, S9 pass; defect setUserData before style load (crash) fixed with isStyleLoaded guard + test. typecheck, lint, 136 tests (`--no-file-parallelism`; parallel run can time out starting workers on this machine) and build pass. Native review not run: the review-risk reviewer still has no model configured. Not verified live: pins/realtime (no database yet, T3).
+- L11 (user): "me parecen correctas las dos decisiones. el testeo de correr la query dio Succes. No rows returned. Corre el testeo en power shell por tu cuenta" → author cannot delete sightings (only close); deleted comments become "[comentario eliminado]"; migration applied OK on the test project. Test project credentials are loaded from a git-ignored local file the user creates (Vitest `loadEnv('test', …, 'TEST_SUPABASE_')`), never pasted in chat.
+- L13 (evidence T3): storage fix applied on the test project; `npm run test:db` 28/28. On the main project the initial migration was already present (re-run stopped at "relation profiles already exists", nothing duplicated) and the storage fix applied OK; the app loads `sightings_in_bbox` with 200, shows "En vivo", and name sign-in creates the session (avatar, name, Salir) and signs out. typecheck, lint, 178 app tests, build pass. Not verified: Google sign-in (provider not configured), Realtime payloads under RLS with real inserts (T4 creates sightings).
+- L12 (evidence T3): `npm run test:db` 24/24 against the test project (after forcing the node test environment: jsdom Blob hung storage uploads). Independent verify: S5, S6 pass, no blockers. Added plan-hardening DB tests; one failed against the real project: the author could not remove their own photo (storage.remove() needs a SELECT policy) → fix in `supabase/migrations/20261216100000_storage_owner_select.sql`, pending apply on the test project. `npm test` now excludes src/db (only `npm run test:db` hits the database). Carried to T4: reverse geocoding must use the rounded coordinates (a public street number would reveal the exact spot) and photos must be re-encoded to strip EXIF GPS. Carried to T6: closed_at chosen by the client, MIME checked only by declared Content-Type, abuse limits, disable the Email provider if unused.
+- L10 (user): "hecho el commit de T2. Apruebo el t3" → T2 commit 1d5d562; T3 plan approved as presented (tables, RLS, rounded location, photos bucket, anonymous + Google login, four statuses, separate test project).
