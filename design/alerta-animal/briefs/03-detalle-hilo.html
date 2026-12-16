@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>03 Detalle e hilo</title>
+<link rel="stylesheet" href="base.css">
+<style>
+.hero { height: 210px; background: #ffd8a8; position: relative; }
+.back { position: absolute; left: 16px; top: 16px; width: 40px; height: 40px; border-radius: 20px; background: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 800; }
+.count { position: absolute; right: 16px; bottom: 12px; height: 26px; padding: 0 10px; border-radius: 13px; background: #1f2933; color: #ffffff; font-size: 12px; font-weight: 700; display: flex; align-items: center; }
+.info { padding: 14px 16px; background: #ffffff; display: flex; flex-direction: column; gap: 6px; border-bottom: 1px solid #f0e6dc; }
+.row { display: flex; gap: 8px; align-items: center; }
+.thread { flex: 1; padding: 12px 16px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
+.msg { display: flex; gap: 10px; }
+.av { width: 32px; height: 32px; border-radius: 16px; background: #0b7285; color: #ffffff; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.av.o { background: #e8590c; }
+.av.g { background: #868e96; }
+.bubble { background: #ffffff; border: 1px solid #f0e6dc; border-radius: 4px 14px 14px 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+.who { font-size: 13px; font-weight: 700; }
+.txt { font-size: 14px; line-height: 20px; }
+.actions { display: flex; gap: 14px; font-size: 12px; font-weight: 700; color: #0b7285; }
+.reply { margin-left: 42px; padding-left: 10px; border-left: 2px solid #dee2e6; }
+.composer { padding: 10px 12px 22px; background: #ffffff; border-top: 1px solid #f0e6dc; display: flex; gap: 8px; align-items: center; }
+.replying { font-size: 12px; color: #697586; padding: 0 16px 6px; background: #ffffff; }
+.send { width: 48px; height: 48px; border-radius: 24px; background: #e8590c; color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 800; }
+</style></head>
+<body>
+<div class="screen">
+  <div class="hero"><div class="back">←</div><div class="count">1 / 3 fotos</div></div>
+  <div class="info">
+    <div class="row"><div class="tag tag-lost">Perdido</div><div class="meta">hace 8 min · 350 m</div></div>
+    <div class="strong">Perro marrón con collar rojo</div>
+    <div class="meta">Av. Mitre 1200, Avellaneda · reportado por Lucía</div>
+  </div>
+  <div class="thread">
+    <div class="msg"><div class="av o">MA</div><div class="bubble"><div class="who">Martín · 5 min</div><div class="txt">Lo vi recién en la plaza, iba hacia Belgrano.</div><div class="actions"><div>Responder</div><div>Útil · 3</div></div></div></div>
+    <div class="msg reply"><div class="av">LU</div><div class="bubble"><div class="who">Lucía · 3 min</div><div class="txt">¡Gracias! Voy para allá con correa.</div><div class="actions"><div>Responder</div></div></div></div>
+    <div class="msg"><div class="av g">CA</div><div class="bubble"><div class="who">Carla · 1 min</div><div class="txt">Creo que es Toby, de la veterinaria de la esquina.</div><div class="actions"><div>Responder</div></div></div></div>
+  </div>
+  <div class="replying">Respondiendo a Martín ×</div>
+  <div class="composer"><div class="input" style="flex:1">Escribí un comentario…</div><div class="icon-btn">+</div><div class="send">→</div></div>
+</div>
+</body></html>
