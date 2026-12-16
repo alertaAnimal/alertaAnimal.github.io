@@ -77,6 +77,28 @@ The toggle in the top bar cycles **system → light → dark**. The choice is sa
 - Pins are colored by status and fade after 72 h; nearby pins cluster. Filters (species, status, age) apply on the client to pins and to the "Cerca tuyo" list.
 - The "Mi ubicación" button starts the location watch (it stops while the page is hidden). The list is sorted by distance once the position is known, newest first before that.
 
+## Reporting a sighting
+
+- **"Reportar avistamiento"** is a floating button over the map on phones and a button in the top bar on desktop (≥ 900 px). Signed-out visitors get the sign-in sheet first and continue to the form once signed in. The form is `src/report/ReportDialog.tsx`; the full-screen page on phones is a centered card on desktop.
+- **Location**: one GPS reading when the form opens. If its accuracy is worse than ~50 m (`ACCURACY_CONFIRM_M` in `src/report/gps.ts`) the user must confirm it ("Usar esta ubicación") or move the map. A small map with a fixed center pin adjusts the spot (only moves made by the user count). The address box searches Georef AR (`apis.datos.gob.ar/georef/api/direcciones`, debounced 400 ms, 3 characters minimum); streets without a number have no point and show no suggestion.
+- **Address**: Nominatim reverse geocoding runs **once per report**, at publish time, with the coordinates **rounded to the same ~50 m grid as `create_sighting`** (`src/report/rounding.ts`), so a street number never reveals the exact spot. A retry reuses the result. If Nominatim fails the report is published without address. Requests are plain GETs without custom headers (no CORS preflight); there is no autocomplete on Nominatim.
+- **Photos**: from the camera (`capture="environment"`) or the gallery, at most `MAX_PHOTOS` per report (6, `src/report/photos.ts`). Each is re-encoded in the browser (canvas): longest side 1600 px, WebP with JPEG fallback, ≤ 5 MB, which also strips EXIF/GPS. Files go to `sighting-photos/<uid>/<sightingId>/<uuid>.<ext>` after `create_sighting`, followed by their `sighting_photos` rows. The re-encoding itself needs a real browser (canvas); the tests use a fake codec.
+- **Never losing a report**: the sighting is created first. If a photo fails, the form says the report is already on the map and offers "Reintentar subida" (only the missing files and rows are sent). If the sighting cannot be created, the form keeps its data and the same button retries with what the form holds at that moment (edits are never discarded; the address is looked up again only if the ~50 m cell changed). Every Supabase call ends within 30 s (`REQUEST_TIMEOUT_MS` in `src/sightings/supabaseActions.ts`), so a hung connection becomes the same error/retry path. A GPS fix worse than 50 m (also from "Usar mi ubicación") clears the report location until the user confirms it or moves the map.
+- **Closing**: the author sees "Cerrar avistamiento" in the detail; it sets `status = 'rescued'` and `closed_at` (the pin leaves every map through Realtime and locally). There is no delete.
+- Code: pure modules (`rounding`, `validation`, `photos`, `geocoding`, `publish`, `gps`), components, and the app-owned `SightingsActions` interface (`src/sightings/actions.ts`) with the Supabase implementation in `supabaseActions.ts`. Georef, Nominatim and Supabase answers are validated with Zod.
+
+## Comments
+
+The detail of a sighting (bottom sheet on phones, card on desktop) ends with its comment thread (`src/comments/`, design brief 03).
+
+- **Reading**: comments oldest first, with the author's display name (from `profiles`, embedded in the same request) and relative time. Replies sit under their parent, one level only. The count ("3 comentarios") does not include deleted comments. Signed-out visitors read the thread and see "Ingresar para comentar", which opens the sign-in sheet; the detail stays open and shows the composer once signed in.
+- **Writing**: the composer is pinned to the bottom of the detail. Text is trimmed and must have 1 to 1000 characters (Zod, `src/comments/schema.ts`, same rule as the database); the counter shows "n/1000". "Responder" appears on top-level comments only and shows the "Respondiendo a X ×" chip (× cancels).
+- **Deleting**: authors see "Eliminar" on their own comments; after confirmation the row is soft-deleted (`deleted_at`; the database replaces the text with "[comentario eliminado]"). Replies stay. A deleted comment has no "Responder" button.
+- **Live**: Realtime `postgres_changes` on `public.comments` filtered by `sighting_id`, INSERT and UPDATE, merged by id (no duplicates; a deleted comment never comes back). The author name of a live row is looked up in `profiles` once per author (no thread refetch). After a lost connection comes back the thread is reloaded and merged.
+- **Phones**: "Expandir detalle" makes the sheet full height. The sheet lifts itself above the on-screen keyboard using the Visual Viewport API (`src/useKeyboardInset.ts`, CSS variable `--keyboard-inset`).
+- **Code**: data access sits behind the app-owned `CommentsSource` (`list`, `add`, `softDelete`, `subscribe`; `source.ts`) with the Supabase implementation in `supabaseSource.ts` (same 30 s bounded requests as the actions) and a fake in `testing.ts`. Pure modules: `schema.ts` (types, Zod, body rule), `thread.ts` (ordering, replies, merge, count), `labels.ts`. Rows from the network, including Realtime payloads, are validated with Zod and dropped when invalid.
+- **Limits**: the thread loads with a plain select (PostgREST returns at most 1000 rows per request, no pagination yet).
+
 ## Design
 
 Screens and tokens come from `../design/alerta-animal/` (OpenPencil briefs).

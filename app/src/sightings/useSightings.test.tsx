@@ -146,4 +146,25 @@ describe('useSightings', () => {
     await flush()
     expect(result.current.loadError).toBe(false)
   })
+
+  it('upsertLocal adds a sighting the user just made, and a closed one leaves (no wait for Realtime)', () => {
+    const { result } = renderHook(() => useSightings(source))
+    const mine = makeSighting({ description: 'Mío' })
+    act(() => result.current.upsertLocal(mine))
+    expect(result.current.sightings.get(mine.id)).toEqual(mine)
+    act(() => result.current.upsertLocal({ ...mine, status: 'rescued', closed_at: '2026-05-10T13:00:00.000Z' }))
+    expect(result.current.sightings.has(mine.id)).toBe(false)
+  })
+
+  it('upsertLocal wins over a load that was already in flight', async () => {
+    const stale = makeSighting({ description: 'Viejo' })
+    let release: () => void = () => {}
+    source.fetchInBbox = () => new Promise((resolve) => (release = () => resolve([stale])))
+    const { result } = renderHook(() => useSightings(source))
+    act(() => result.current.requestArea(VIEW))
+    await flush() // the fetch has started and is waiting
+    act(() => result.current.upsertLocal({ ...stale, closed_at: '2026-05-10T13:00:00.000Z' }))
+    await act(async () => release())
+    expect(result.current.sightings.has(stale.id)).toBe(false)
+  })
 })

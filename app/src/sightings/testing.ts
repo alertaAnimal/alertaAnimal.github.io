@@ -1,4 +1,6 @@
 // Test helpers shared by the sightings and App tests (no test runner imports).
+import { roundPoint } from '../report/rounding'
+import type { NewPhotoRow, NewSighting, PhotoUpload, SightingPhoto, SightingsActions } from './actions'
 import type { Bbox, ConnectionStatus, Sighting, SightingsHandlers, SightingsSource } from './source'
 
 let counter = 0
@@ -55,5 +57,49 @@ export class FakeSightingsSource implements SightingsSource {
   }
   setStatus(status: ConnectionStatus) {
     this.handlers?.onStatus(status)
+  }
+}
+
+/** In-memory SightingsActions: tests see every call and decide which ones fail. */
+export class FakeActions implements SightingsActions {
+  created: NewSighting[] = []
+  uploads: PhotoUpload[] = []
+  rows: NewPhotoRow[] = []
+  closed: string[] = []
+  photos = new Map<string, SightingPhoto[]>()
+  /** The next createSighting rejects with this error while it is set. */
+  createError: Error | null = null
+  closeError: Error | null = null
+  listError: Error | null = null
+  uploadFails: (upload: PhotoUpload) => boolean = () => false
+  rowFails: (row: NewPhotoRow) => boolean = () => false
+  /** Resolves the next createSighting later (tests of the "publishing" state). */
+  createGate: Promise<void> | null = null
+
+  createSighting = async (input: NewSighting): Promise<Sighting> => {
+    if (this.createGate) await this.createGate
+    if (this.createError) throw this.createError
+    this.created.push(input)
+    return makeSighting({ ...input, ...roundPoint(input), author_id: 'user-1' })
+  }
+
+  uploadPhoto = async (upload: PhotoUpload): Promise<void> => {
+    if (this.uploadFails(upload)) throw new Error('upload failed')
+    this.uploads.push(upload)
+  }
+
+  addPhotoRow = async (row: NewPhotoRow): Promise<void> => {
+    if (this.rowFails(row)) throw new Error('row failed')
+    this.rows.push(row)
+  }
+
+  listPhotos = async (sightingId: string): Promise<SightingPhoto[]> => {
+    if (this.listError) throw this.listError
+    return this.photos.get(sightingId) ?? []
+  }
+
+  closeSighting = async (sightingId: string): Promise<void> => {
+    if (this.closeError) throw this.closeError
+    this.closed.push(sightingId)
   }
 }

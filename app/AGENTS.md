@@ -9,6 +9,8 @@ Map: MapLibre GL + OpenFreeMap (`src/map/`). Data: Supabase (Postgres + PostGIS,
 Auth is behind the app-owned `AuthService` (`src/auth/auth.ts`); the UI never imports Supabase directly. Data and auth share one client (`src/supabaseClient.ts`).
 Database rule tests are in `src/db/` and run only with `TEST_SUPABASE_URL` / `TEST_SUPABASE_ANON_KEY` set (`npm run test:db`); otherwise they are skipped.
 Sightings code is in `src/sightings/`: the UI only talks to the `SightingsSource` interface (`source.ts`); `supabaseSource.ts` is the real one, `testing.ts` has the fake. Rows from the network are validated with Zod (`schema.ts`).
+Report flow is in `src/report/` (form, pure modules for rounding, validation, photo re-encode decisions, geocoder parsing, publish orchestration); what the user does to sightings (create, photos, close) goes through the app-owned `SightingsActions` (`src/sightings/actions.ts`, fake in `testing.ts`). Georef AR and Nominatim sit behind `AddressSearch` / `ReverseGeocoder` (`report/geocoding.ts`). Nominatim: one request per report, with ROUNDED coordinates, no autocomplete, no custom headers.
+Comments are in `src/comments/`: the UI only talks to the app-owned `CommentsSource` (`source.ts`; Supabase in `supabaseSource.ts`, fake in `testing.ts`); thread logic (`thread.ts`), validation and row parsing (`schema.ts`) are pure. Deleting is soft (L11): never hard-delete a comment. Supabase calls reuse `bounded` / `REQUEST_TIMEOUT_MS` from `sightings/supabaseActions.ts`.
 Tests replace `maplibre-gl` with `src/test/fakeMaplibre.ts` (jsdom has no WebGL); it is registered for every test in `src/test-setup.ts`.
 
 ## Commands (run inside `app/`)

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { expandBbox } from './geo'
-import type { Bbox, ConnectionStatus, SightingsSource } from './source'
+import type { Bbox, ConnectionStatus, Sighting, SightingsSource } from './source'
 import { applyDelete, applyLoad, applyUpsert, type SightingsState } from './store'
 
 export const MAX_ROWS = 500
@@ -62,6 +62,12 @@ export function useSightings(source: SightingsSource | null) {
     }
   }, [source, load])
 
+  /** A change the user just made (a new sighting, a closure): it does not wait for Realtime or the next load. */
+  const upsertLocal = useCallback((sighting: Sighting) => {
+    touched.current.add(sighting.id)
+    setSightings((state) => applyUpsert(state, sighting))
+  }, [])
+
   /** Call with the visible area whenever the map stops moving; loads it (plus a margin) after a pause. */
   const requestArea = useCallback(
     (viewport: Bbox) => {
@@ -72,5 +78,5 @@ export function useSightings(source: SightingsSource | null) {
     [load],
   )
 
-  return { sightings, status, loadError, requestArea }
+  return { sightings, status, loadError, requestArea, upsertLocal }
 }

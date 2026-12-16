@@ -19,7 +19,11 @@ export class FakeMap {
   paint: Record<string, unknown> = {}
   zoom = 13
   bounds = { west: -58.4, south: -34.63, east: -58.36, north: -34.58 }
+  center = { lng: -58.3816, lat: -34.6037 }
   flyTo = vi.fn()
+  jumpTo = vi.fn((options: { center?: [number, number] }) => {
+    if (options.center) this.center = { lng: options.center[0], lat: options.center[1] }
+  })
   easeTo = vi.fn()
   canvas = { style: { cursor: '' } }
   expansionZoom = 15
@@ -71,6 +75,9 @@ export class FakeMap {
     this.style = style
     this.sources.clear()
     this.layers = []
+  }
+  getCenter() {
+    return { lng: this.center.lng, lat: this.center.lat }
   }
   getZoom() {
     return this.zoom
