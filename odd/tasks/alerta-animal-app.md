@@ -19,14 +19,22 @@ Stack: Vite + React + TypeScript PWA, MapLibre GL + OpenFreeMap, Supabase (Postg
 
 | ID | Specs | Route | Status | Commit |
 | --- | --- | --- | --- | --- |
-| T1 | S7, S8 | inline | done, awaiting user commit | — |
-| T2 | S4, S9 (map, store, geolocation, filters, list) | inline | pending | — |
+| T1 | S7, S8 | inline | done | 08af71a |
+| T2 | S4, S8, S9 (map, store, geolocation, filters, list, map theme) | worker (context backstop) | done, awaiting user commit | — |
 | T3 | S5, S6 (schema, PostGIS, RLS, auth) — high risk, plan needs user approval before code | inline | pending (plan) | — |
 | T4 | S1, S2, S9 (report flow, photos, geocoding) | inline | pending | — |
 | T5 | S3 (comment thread with replies) | inline | pending | — |
 | T6 | S9 polish, abuse limits, deploy (deploy needs approval) | inline | pending | — |
 
 T1: scaffold `app/` (strict TS, Vitest, PWA manifest + service worker), app shell (top bar, responsive layout), theme system (system/light/dark, persisted) wired to CSS tokens (map style hookup moves to T2), project `AGENTS.md`, `README.md` documenting the env vars, CI (types, lint, tests, build; no deploy).
+
+T2: live read-only map in `app/`. MapLibre GL with OpenFreeMap styles (`https://tiles.openfreemap.org/styles/liberty` light, `.../styles/dark` dark, switching with the app theme from T1). Data contract shared with T3 (T3 must create exactly this):
+- Table `public.sightings` columns: `id uuid`, `author_id uuid`, `species text` ('dog' | 'cat' | 'other'), `status text` ('lost' | 'injured' | 'with_me' | 'rescued'), `description text`, `address text | null`, `lat double precision`, `lng double precision` (already rounded to ~50 m), `created_at timestamptz`, `updated_at timestamptz`, `closed_at timestamptz | null`.
+- RPC `sightings_in_bbox(min_lng, min_lat, max_lng, max_lat, max_rows int default 500)` returns open sightings (`closed_at is null`) with those columns, newest first.
+- Realtime: `postgres_changes` on `public.sightings` (INSERT, UPDATE, DELETE); a row with `closed_at` set or a DELETE removes the pin.
+- Rows from the network are validated (Zod) before entering the store; invalid rows are dropped.
+Supabase client reads `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`; when missing, the app still shows the map and a clear notice that data is not configured. Data access sits behind an app-owned `SightingsSource` interface so tests use a fake.
+Status labels (es-AR): lost "Perdido", injured "Herido", with_me "Lo tiene alguien", rescued "Rescatado"; species: dog "Perro", cat "Gato", other "Otro". Pending user approval with the T3 plan.
 
 ## Log
 
@@ -36,3 +44,6 @@ T1: scaffold `app/` (strict TS, Vitest, PWA manifest + service worker), app shel
 - L4 (decision): Drizzle dropped; schema, PostGIS functions and RLS live as Supabase SQL migrations (they are SQL either way, Drizzle would add a layer with no use). No Docker on this machine → no local Supabase; data access is tested through pure modules and checked against the hosted project once the user creates it.
 - L5 (decision): user's global rules forbid agent commits; each work unit ends with changed files, test results and a commit message, then waits for the user's commit.
 - L6 (evidence T1): typecheck, lint, 12 tests and build pass. Independent verify: S7 pass, S8 pass. Native review lineage review-8239d7eb9431ed6f (package-lock excluded after lens_context_budget_exceeded) blocked: no model configured for the review-risk reviewer (user configuration). The safety policy blocks writing env example files; env vars are documented in app/README.md instead. Light muted text darkened to #56606d for AA contrast on the map area.
+- L7 (user): "dame el commit message en ingles para commitear T1 a DV" / "hecho el commit" → commit 08af71a landed on feat/alerta-animal-app (includes design/ and docs/). "continua con T2".
+- L8 (user): "cuando necesites configurar la base de datos, avisame para que cree la que vamos a usar".
+- L9 (evidence T2): worker implementation; parent found in a real browser that tiles never loaded (maplibre worker URL broken by Vite pre-bundling, and the production build did not emit the worker) → fixed with `?url` import + `setWorkerUrl` (app/src/map/MapView.tsx), regression test app/src/map/worker.test.ts; checked tiles render in dev and in the production build, light and dark. Independent verify: S4, S8, S9 pass; defect setUserData before style load (crash) fixed with isStyleLoaded guard + test. typecheck, lint, 136 tests (`--no-file-parallelism`; parallel run can time out starting workers on this machine) and build pass. Native review not run: the review-risk reviewer still has no model configured. Not verified live: pins/realtime (no database yet, T3).

@@ -5,7 +5,9 @@ Feature tracking: `../odd/tasks/alerta-animal-app.md`.
 
 ## Stack
 Vite 8 + React 19 + TypeScript 7 (strict), PWA via vite-plugin-pwa, Vitest + Testing Library.
-Planned: MapLibre GL + OpenFreeMap, Supabase (Postgres + PostGIS, Auth, Storage, Realtime). Schema and RLS live as SQL migrations.
+Map: MapLibre GL + OpenFreeMap (`src/map/`). Data: Supabase (Postgres + PostGIS, Auth, Storage, Realtime); schema and RLS live as SQL migrations (not created yet).
+Sightings code is in `src/sightings/`: the UI only talks to the `SightingsSource` interface (`source.ts`); `supabaseSource.ts` is the real one, `testing.ts` has the fake. Rows from the network are validated with Zod (`schema.ts`).
+Tests replace `maplibre-gl` with `src/test/fakeMaplibre.ts` (jsdom has no WebGL); it is registered for every test in `src/test-setup.ts`.
 
 ## Commands (run inside `app/`)
 - Tests: `npm test`
