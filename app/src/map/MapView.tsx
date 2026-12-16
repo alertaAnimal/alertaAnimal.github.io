@@ -1,7 +1,7 @@
 import { Map as MapLibreMap, setWorkerUrl, type GeoJSONSource } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Bbox, LatLng, Sighting } from '../sightings/source'
 import type { ResolvedTheme } from '../theme/theme'
 import {
@@ -16,6 +16,7 @@ import {
   toFeatureCollection,
   type UserPosition,
 } from './layers'
+import { MapAttribution } from './MapAttribution'
 
 type Props = {
   theme: ResolvedTheme
@@ -37,6 +38,7 @@ setWorkerUrl(workerUrl)
 export function MapView({ theme, sightings, now, user, flyTarget, onViewportChange, onSelect }: Props) {
   const container = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MapLibreMap | null>(null)
+  const [interacted, setInteracted] = useState(false)
   const appliedStyle = useRef(styleUrl(theme))
   const sightingData = useMemo(() => toFeatureCollection(sightings, now), [sightings, now])
   const latest = useRef({ sightingData, user, theme, onViewportChange, onSelect })
@@ -49,6 +51,8 @@ export function MapView({ theme, sightings, now, user, flyTarget, onViewportChan
     const map = new MapLibreMap({
       container: container.current!,
       style: styleUrl(latest.current.theme),
+      // Our own compact credit (MapAttribution) replaces the built-in one that stays open (S10).
+      attributionControl: false,
       center: [DEFAULT_VIEW.lng, DEFAULT_VIEW.lat],
       zoom: DEFAULT_VIEW.zoom,
     })
@@ -62,6 +66,11 @@ export function MapView({ theme, sightings, now, user, flyTarget, onViewportChan
     map.on('style.load', () => installLayers(map, latest.current.sightingData, latest.current.user))
     map.once('load', reportViewport)
     map.on('moveend', reportViewport)
+    // The user's first touch on the map folds the credit. Moves the app makes itself (flyTo) have no originalEvent.
+    map.on('movestart', (event: { originalEvent?: unknown }) => {
+      if (event.originalEvent) setInteracted(true)
+    })
+    map.on('click', () => setInteracted(true))
 
     map.on('click', PIN_LAYER, (event) => {
       const id = event.features?.[0]?.properties?.id
@@ -106,5 +115,10 @@ export function MapView({ theme, sightings, now, user, flyTarget, onViewportChan
     if (map && flyTarget) map.flyTo({ center: [flyTarget.lng, flyTarget.lat], zoom: Math.max(map.getZoom(), 16) })
   }, [flyTarget])
 
-  return <div ref={container} className="map-canvas" />
+  return (
+    <>
+      <div ref={container} className="map-canvas" />
+      <MapAttribution interacted={interacted} />
+    </>
+  )
 }

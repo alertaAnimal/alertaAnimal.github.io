@@ -2,7 +2,8 @@ import type { Map as MapLibreMap } from 'maplibre-gl'
 import { describe, expect, it } from 'vitest'
 import { HOUR } from '../sightings/filters'
 import { makeSighting } from '../sightings/testing'
-import { STATUS_COLOR, accuracyRadius, setUserData, styleUrl, toFeatureCollection, userFeatureCollection } from './layers'
+import { FakeMap } from '../test/fakeMaplibre'
+import { PIN_LAYER, STATUS_COLOR, accuracyRadius, installLayers, setUserData, styleUrl, toFeatureCollection, userFeatureCollection } from './layers'
 
 describe('setUserData', () => {
   it('does not throw when the position arrives before the style has loaded', () => {
@@ -26,9 +27,37 @@ describe('styleUrl', () => {
   })
 })
 
-describe('STATUS_COLOR', () => {
-  it('matches the design colors', () => {
-    expect(STATUS_COLOR).toEqual({ lost: '#e8590c', injured: '#e03131', with_me: '#0b7285', rescued: '#2b8a3e' })
+describe('STATUS_COLOR (S11)', () => {
+  it('paints injured red, lost yellow, with_me blue and rescued green', () => {
+    expect(STATUS_COLOR).toEqual({ lost: '#fab005', injured: '#c92a2a', with_me: '#1864ab', rescued: '#268038' })
+  })
+})
+
+describe('installLayers pins', () => {
+  const pinPaint = () => {
+    const map = new FakeMap({ style: '' })
+    installLayers(map as unknown as MapLibreMap, toFeatureCollection([], NOW), null)
+    return map.layers.find((layer) => layer.id === PIN_LAYER)!.paint as Record<string, unknown>
+  }
+
+  it('colors each pin by its status', () => {
+    expect(pinPaint()['circle-color']).toEqual([
+      'match', ['get', 'status'],
+      'lost', STATUS_COLOR.lost,
+      'injured', STATUS_COLOR.injured,
+      'with_me', STATUS_COLOR.with_me,
+      'rescued', STATUS_COLOR.rescued,
+      '#868e96',
+    ])
+  })
+
+  it('keeps yellow readable on the light map with a dark outline, the other pins keep the white one', () => {
+    expect(pinPaint()['circle-stroke-color']).toEqual(['match', ['get', 'status'], 'lost', '#4a3500', '#ffffff'])
+  })
+
+  it('still fades pins older than 72 h', () => {
+    expect(pinPaint()['circle-opacity']).toEqual(['case', ['get', 'stale'], 0.4, 1])
+    expect(pinPaint()['circle-stroke-opacity']).toEqual(['case', ['get', 'stale'], 0.4, 1])
   })
 })
 

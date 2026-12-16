@@ -9,10 +9,10 @@ const STYLE_BASE = 'https://tiles.openfreemap.org/styles'
 export const styleUrl = (theme: ResolvedTheme) => `${STYLE_BASE}/${theme === 'dark' ? 'dark' : 'liberty'}`
 
 export const STATUS_COLOR: Record<Status, string> = {
-  lost: '#e8590c',
-  injured: '#e03131',
-  with_me: '#0b7285',
-  rescued: '#2b8a3e',
+  lost: '#fab005',
+  injured: '#c92a2a',
+  with_me: '#1864ab',
+  rescued: '#268038',
 }
 
 export const SIGHTINGS_SOURCE = 'sightings'
@@ -75,6 +75,10 @@ const statusColor: ExpressionSpecification = [
   '#868e96',
 ]
 
+/** Yellow disappears on the light map with a white outline, so lost pins get a dark one. */
+const LOST_STROKE = '#4a3500'
+const pinStroke: ExpressionSpecification = ['match', ['get', 'status'], 'lost', LOST_STROKE, '#ffffff']
+
 /** Adds our sources and layers. Runs after every style load: switching theme drops them. */
 export function installLayers(map: MapLibreMap, sightings: Collection<unknown>, user: UserPosition | null) {
   map.addSource(SIGHTINGS_SOURCE, { type: 'geojson', data: sightings as never, cluster: true, clusterRadius: 50, clusterMaxZoom: 16 })
@@ -107,7 +111,7 @@ export function installLayers(map: MapLibreMap, sightings: Collection<unknown>, 
       'circle-color': statusColor,
       'circle-radius': 10,
       'circle-opacity': ['case', ['get', 'stale'], 0.4, 1],
-      'circle-stroke-color': '#ffffff',
+      'circle-stroke-color': pinStroke,
       'circle-stroke-width': 2,
       'circle-stroke-opacity': ['case', ['get', 'stale'], 0.4, 1],
     },

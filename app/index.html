@@ -10,10 +10,9 @@
     <title>AlertaAnimal</title>
     <script>
       // Apply the saved theme before the first paint to avoid a light flash at night.
-      // Mirrors resolveTheme() in src/theme/theme.ts.
+      // Only light and dark exist, light by default; mirrors readTheme() in src/theme/theme.ts.
       try {
-        var pref = localStorage.getItem('alertaanimal.theme')
-        var dark = pref === 'dark' || (pref !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+        var dark = localStorage.getItem('alertaanimal.theme') === 'dark'
         document.documentElement.dataset.theme = dark ? 'dark' : 'light'
         if (dark) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#14171a')
       } catch (e) {}

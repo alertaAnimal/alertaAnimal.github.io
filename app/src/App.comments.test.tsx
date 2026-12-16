@@ -6,6 +6,7 @@ import { FakeAuth } from './auth/testing'
 import { FakeCommentsSource, makeComment } from './comments/testing'
 import { FakeSightingsSource, makeSighting } from './sightings/testing'
 import { lastMap } from './test/fakeMaplibre'
+import { locateAt } from './test/geolocation'
 
 beforeEach(() => {
   localStorage.clear()
@@ -30,6 +31,7 @@ async function renderApp({ auth = new FakeAuth() } = {}) {
     source.setStatus('connected')
   })
   const user = userEvent.setup()
+  await locateAt(user) // "Cerca tuyo" lists sightings around the user
   await user.click(await screen.findByRole('button', { name: /Perro marrón con collar rojo/ }))
   return { sighting, comments, auth, user }
 }

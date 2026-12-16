@@ -38,7 +38,7 @@ describe('App sign-in', () => {
     expect(button).toHaveFocus()
   })
 
-  it('shows the initials, the name and "Salir" once signed in through the dialog', async () => {
+  it('shows the initials and the name once signed in through the dialog; "Salir" now lives in Configuración', async () => {
     render(<App source={null} auth={new FakeAuth()} />)
     const user = userEvent.setup()
 
@@ -49,19 +49,22 @@ describe('App sign-in', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(banner().getByText('Ana Test')).toBeInTheDocument()
     expect(banner().getByText('AT')).toBeInTheDocument()
-    expect(banner().getByRole('button', { name: 'Salir' })).toBeInTheDocument()
+    expect(banner().getByRole('button', { name: 'Configuración' })).toBeInTheDocument()
+    expect(banner().queryByRole('button', { name: 'Salir' })).not.toBeInTheDocument()
     expect(banner().queryByRole('button', { name: 'Ingresar' })).not.toBeInTheDocument()
   })
 
-  it('shows a returning user (session restored) and signs out', async () => {
+  it('shows a returning user (session restored) and signs out from Configuración', async () => {
     const auth = new FakeAuth({ id: 'u1', displayName: 'Luna' })
     render(<App source={null} auth={auth} />)
     const user = userEvent.setup()
 
     expect(banner().getByText('Luna')).toBeInTheDocument()
-    await user.click(banner().getByRole('button', { name: 'Salir' }))
+    await user.click(banner().getByRole('button', { name: 'Configuración' }))
+    await user.click(within(screen.getByRole('dialog', { name: 'Configuración' })).getByRole('button', { name: 'Salir' }))
 
     expect(auth.signOutCalls).toBe(1)
+    expect(screen.queryByRole('dialog', { name: 'Configuración' })).not.toBeInTheDocument()
     expect(banner().getByRole('button', { name: 'Ingresar' })).toBeInTheDocument()
   })
 

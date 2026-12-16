@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { HOUR } from '../sightings/filters'
 import { makeSighting } from '../sightings/testing'
@@ -124,5 +124,33 @@ describe('MapView', () => {
     const map = lastMap()
     unmount()
     expect(map.removed).toBe(true)
+  })
+
+  describe('map credits (S10)', () => {
+    it('replaces the built-in attribution with the compact one', () => {
+      render(<MapView {...props()} />)
+      expect(lastMap().options.attributionControl).toBe(false)
+      expect(screen.getByRole('link', { name: '© OpenMapTiles' })).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: 'OpenStreetMap' })).toBeInTheDocument()
+    })
+
+    it('collapses to the (i) on the first map interaction by the user', () => {
+      render(<MapView {...props()} />)
+      act(() => lastMap().emit('movestart', { originalEvent: {} }))
+      expect(screen.queryByRole('link', { name: 'OpenStreetMap' })).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Créditos del mapa' })).toBeInTheDocument()
+    })
+
+    it('collapses when the user taps the map', () => {
+      render(<MapView {...props()} />)
+      act(() => lastMap().emit('click', {}))
+      expect(screen.queryByRole('link', { name: 'OpenStreetMap' })).not.toBeInTheDocument()
+    })
+
+    it('does not collapse when the app moves the map by itself (fly to a sighting)', () => {
+      render(<MapView {...props()} />)
+      act(() => lastMap().emit('movestart', {}))
+      expect(screen.getByRole('link', { name: 'OpenStreetMap' })).toBeInTheDocument()
+    })
   })
 })

@@ -1,8 +1,7 @@
-export type ThemePreference = 'system' | 'light' | 'dark'
+/** Only two modes (S13). The default is light; the system setting is not followed. */
 export type ResolvedTheme = 'light' | 'dark'
 
 export const THEME_STORAGE_KEY = 'alertaanimal.theme'
-export const DARK_QUERY = '(prefers-color-scheme: dark)'
 
 /** Browser UI color per theme; matches --color-surface in index.css. */
 const THEME_COLOR: Record<ResolvedTheme, string> = {
@@ -10,20 +9,13 @@ const THEME_COLOR: Record<ResolvedTheme, string> = {
   dark: '#14171a',
 }
 
-const ORDER: ThemePreference[] = ['system', 'light', 'dark']
-
-export function resolveTheme(preference: ThemePreference, systemDark: boolean): ResolvedTheme {
-  if (preference === 'system') return systemDark ? 'dark' : 'light'
-  return preference
+/** The saved theme. Anything but "dark" (nothing, the old "system" value, garbage) is light. */
+export function readTheme(storage: Storage): ResolvedTheme {
+  return storage.getItem(THEME_STORAGE_KEY) === 'dark' ? 'dark' : 'light'
 }
 
-export function readPreference(storage: Storage): ThemePreference {
-  const stored = storage.getItem(THEME_STORAGE_KEY)
-  return ORDER.includes(stored as ThemePreference) ? (stored as ThemePreference) : 'system'
-}
-
-export function nextPreference(current: ThemePreference): ThemePreference {
-  return ORDER[(ORDER.indexOf(current) + 1) % ORDER.length]
+export function toggleTheme(current: ResolvedTheme): ResolvedTheme {
+  return current === 'dark' ? 'light' : 'dark'
 }
 
 export function applyTheme(doc: Document, theme: ResolvedTheme): void {

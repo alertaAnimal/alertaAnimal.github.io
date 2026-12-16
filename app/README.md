@@ -55,7 +55,9 @@ Instead of the shell you can put both lines in `app/.env.test.local` (git-ignore
 
 ## Sign-in
 
-The "Ingresar" button in the top bar opens the sign-in sheet: a name (2 to 40 characters) creates a Supabase anonymous account and the name becomes the public profile name; "Continuar con Google" signs in with Google. Signed in, the top bar shows the initials, the name and "Salir". A name-only account lives in that browser: it is lost if the browser data is cleared or the user signs out. Code is in `src/auth/` (`AuthService` interface, Supabase implementation in `auth.ts`, fake in `testing.ts`).
+The "Ingresar" button in the top bar opens the sign-in sheet: a name (2 to 40 characters) creates a Supabase anonymous account and the name becomes the public profile name; "Continuar con Google" signs in with Google. Signed in, the top bar shows the initials and the name (read from `profiles`, so renames show up), and tapping them opens Configuración, where "Salir" lives. A name-only account lives in that browser: it is lost if the browser data is cleared or the user signs out. Code is in `src/auth/` (`AuthService` interface, Supabase implementation in `auth.ts`, fake in `testing.ts`).
+
+Right after the first Google sign-in the app offers a nickname instead of the Google name (`NicknameDialog`, for anonymity; skippable). The answer is remembered in the account's `user_metadata.nickname_offered` (no table); the name stays editable in Configuración › Perfil. Note: until the user answers, the profile still holds the Google name (the database trigger copies it).
 
 ## Checks
 
@@ -68,14 +70,16 @@ npm run build      # production build + service worker in dist/
 
 ## Theme
 
-The toggle in the top bar cycles **system → light → dark**. The choice is saved in `localStorage` (`alertaanimal.theme`); "system" follows the phone's setting. A small script in `index.html` applies the saved theme before the first paint so the screen never flashes white at night.
+Only two modes: **light** (the default) and **dark**. The toggle in the top bar switches between them and the choice is saved in `localStorage` (`alertaanimal.theme`); the phone's own setting is not followed, and a stored `system` (the old third mode) or any invalid value resolves to light. A small script in `index.html` applies the saved theme before the first paint so the screen never flashes white at night (it mirrors `readTheme()` in `src/theme/theme.ts`).
 
 ## Map and live data
 
 - The map is MapLibre GL with OpenFreeMap styles (liberty in light, dark in dark), following the app theme. Default view: Buenos Aires.
 - Sightings come from the Supabase RPC `sightings_in_bbox` (visible area plus a margin, at most 500, reloaded 300 ms after the map stops moving) and from Realtime `postgres_changes` on `public.sightings`, merged in one store keyed by id. A row with `closed_at` or a delete removes the pin. After a reconnection the visible area is reloaded and "Reconectando…" shows meanwhile. The table and function are created by the database work (T3); the contract is in `../odd/tasks/alerta-animal-app.md`.
-- Pins are colored by status and fade after 72 h; nearby pins cluster. Filters (species, status, age) apply on the client to pins and to the "Cerca tuyo" list.
-- The "Mi ubicación" button starts the location watch (it stops while the page is hidden). The list is sorted by distance once the position is known, newest first before that.
+- Pins are colored by status: **injured red, lost yellow (dark outline, so it shows on the light map), with_me blue, rescued green** (`STATUS_COLOR` in `src/map/layers.ts`); the tags and status chips use the same colors with AA text contrast (`--status-*` tokens in `src/index.css`, checked by `src/theme/statusColors.test.ts`). Pins fade after 72 h; nearby pins cluster. Filters (species, status, age) apply on the client to pins and to the "Cerca tuyo" list.
+- **"Cerca tuyo" depends only on the user's location, never on the map view** (`src/sightings/nearby.ts`): open sightings at most 2 km from the user, nearest first, filters applied. The area around the user (2.5 km box, at most 500 rows) is loaded with `sightings_in_bbox` as soon as there is a position and again after the user moves 500 m, and both areas reload after a reconnection; live inserts, updates and closures go through the same store. Panning or zooming the map changes the pins only. Without a position the panel says "Activá tu ubicación para ver los avistamientos cerca tuyo" with a button that asks for it, and "En vivo" shows no count.
+- The "Mi ubicación" button starts the location watch (it stops while the page is hidden).
+- **Credits**: the built-in MapLibre attribution is off; `MapAttribution` (`src/map/MapAttribution.tsx`) shows OpenFreeMap, © OpenMapTiles and OpenStreetMap links when the map loads, folds into the (i) after the first map interaction or 5 s, and the (i) always brings it back (OSMF guideline: it may collapse, it may not be moved away from the map). Full credits are in Configuración › Sobre la app.
 
 ## Reporting a sighting
 
@@ -98,6 +102,14 @@ The detail of a sighting (bottom sheet on phones, card on desktop) ends with its
 - **Phones**: "Expandir detalle" makes the sheet full height. The sheet lifts itself above the on-screen keyboard using the Visual Viewport API (`src/useKeyboardInset.ts`, CSS variable `--keyboard-inset`).
 - **Code**: data access sits behind the app-owned `CommentsSource` (`list`, `add`, `softDelete`, `subscribe`; `source.ts`) with the Supabase implementation in `supabaseSource.ts` (same 30 s bounded requests as the actions) and a fake in `testing.ts`. Pure modules: `schema.ts` (types, Zod, body rule), `thread.ts` (ordering, replies, merge, count), `labels.ts`. Rows from the network, including Realtime payloads, are validated with Zod and dropped when invalid.
 - **Limits**: the thread loads with a plain select (PostgREST returns at most 1000 rows per request, no pagination yet).
+
+## Configuración
+
+Opened from the user's avatar and name in the top bar (visitors get a small menu button next to "Ingresar"); `src/settings/SettingsDialog.tsx`, a modal bottom sheet on phones and a card on desktop with three tabs:
+
+- **Perfil**: editable display name (2–40 characters, Zod, updates `profiles.display_name` of the signed-in user through `AuthService.updateDisplayName`), account type (solo nombre / Google), "Salir". Visitors see an invitation to sign in.
+- **Historial**: the user's own sightings (open and closed) and own comments (deleted ones shown as such), newest first, the latest 50 of each (`HISTORY_LIMIT`; the list says when it is capped). It reads the existing `sightings` and `comments` tables by `author_id` (both indexed) through the app-owned `HistorySource`; no new tables, no activity tracking. Tapping an open sighting (or a comment on one) closes Configuración and opens it on the map; closed ones are listed but not openable.
+- **Sobre la app**: what the app is for, how location privacy works (public point rounded to ~50 m, exact point only for the author, photos re-encoded without GPS data), map credits and the app version (`package.json`).
 
 ## Design
 

@@ -5,6 +5,7 @@ import App from './App'
 import { HOUR } from './sightings/filters'
 import { FakeSightingsSource, makeSighting } from './sightings/testing'
 import { lastMap } from './test/fakeMaplibre'
+import { START, locateAt, stubGeolocation } from './test/geolocation'
 
 beforeEach(() => {
   localStorage.clear()
@@ -18,8 +19,11 @@ beforeEach(() => {
 
 const ago = (ms: number) => new Date(Date.now() - ms).toISOString()
 
-/** Renders the app with a fake source and makes the map report its first visible area. */
-async function renderWith(rows = [makeSighting()]) {
+/**
+ * Renders the app with a fake source and makes the map report its first visible area. By default the user
+ * also shares a location (at the map's starting point): "Cerca tuyo" only lists sightings with one.
+ */
+async function renderWith(rows = [makeSighting()], { located = true } = {}) {
   const source = new FakeSightingsSource()
   source.rows = rows
   render(<App source={source} />)
@@ -28,30 +32,19 @@ async function renderWith(rows = [makeSighting()]) {
     lastMap().emit('moveend')
     source.setStatus('connected')
   })
-  if (rows.length) await screen.findByRole('button', { name: new RegExp(rows[0].description) })
-  return { source, user: userEvent.setup() }
+  const user = userEvent.setup()
+  const geo = located ? await locateAt(user) : null
+  if (located && rows.length) await screen.findByRole('button', { name: new RegExp(rows[0].description) })
+  return { source, user, geo }
 }
 
 const pinCount = () => (lastMap().getSource('sightings')!.data as { features: unknown[] }).features.length
+/** The cards of the "Cerca tuyo" panel, in order. */
+const listed = () => within(screen.getByRole('complementary', { name: 'Avistamientos cercanos' })).queryAllByRole('button').map((b) => b.textContent ?? '')
 
-function stubGeolocation() {
-  let ok: (p: { coords: { latitude: number; longitude: number; accuracy: number } }) => void = () => {}
-  let fail: (e: { code: number }) => void = () => {}
-  const geolocation = {
-    watchPosition: vi.fn((success: typeof ok, error: typeof fail) => {
-      ok = success
-      fail = error
-      return 1
-    }),
-    clearWatch: vi.fn(),
-  }
-  vi.stubGlobal('navigator', { geolocation })
-  return {
-    geolocation,
-    fix: (latitude: number, longitude: number) => act(() => ok({ coords: { latitude, longitude, accuracy: 20 } })),
-    deny: () => act(() => fail({ code: 1 })),
-  }
-}
+/** About one meter of latitude, in degrees. */
+const M = 1 / 111_195
+const from = (origin: { lat: number; lng: number }, northMeters: number) => ({ lat: origin.lat + northMeters * M, lng: origin.lng })
 
 describe('App without Supabase configured', () => {
   it('still renders the map and says that data is not configured', () => {
@@ -69,9 +62,15 @@ describe('App without Supabase configured', () => {
 })
 
 describe('live indicator', () => {
-  it('shows "En vivo" with the count when connected', async () => {
+  it('shows "En vivo" with the count of sightings near the user once located', async () => {
     await renderWith([makeSighting(), makeSighting({ description: 'Gata gris', species: 'cat' })])
     expect(screen.getByText('En vivo · 2 cerca')).toBeInTheDocument()
+  })
+
+  it('shows only "En vivo", with no count, while the location is unknown', async () => {
+    await renderWith([makeSighting()], { located: false })
+    expect(screen.getByText('En vivo')).toBeInTheDocument()
+    expect(screen.queryByText(/\d+ cerca/)).not.toBeInTheDocument()
   })
 
   it('shows "Reconectando…" while disconnected and goes back to "En vivo"', async () => {
@@ -93,7 +92,9 @@ describe('live indicator', () => {
   })
 })
 
-describe('"Cerca tuyo" list', () => {
+describe('"Cerca tuyo" list (S12)', () => {
+  const FAR_FROM_MAP = { lat: -34.7, lng: -58.45 } // outside the default visible area
+
   it('lists the loaded sightings with status tag and relative age', async () => {
     await renderWith([makeSighting({ status: 'injured', created_at: ago(8 * 60_000) })])
     const item = screen.getByRole('button', { name: /Perro marrón con collar rojo/ })
@@ -101,23 +102,116 @@ describe('"Cerca tuyo" list', () => {
     expect(within(item).getByText('hace 8 min')).toBeInTheDocument()
   })
 
-  it('shows the empty message when there is nothing in the area', async () => {
-    await renderWith([])
-    expect(screen.getByText('Todavía no hay avistamientos en esta zona.')).toBeInTheDocument()
+  it('shows an empty message that names the radius when nothing is within 2 km', async () => {
+    await renderWith([], { located: true })
+    expect(screen.getByText('No hay avistamientos a menos de 2 km de tu ubicación.')).toBeInTheDocument()
   })
 
-  it('only lists sightings inside the visible area', async () => {
-    await renderWith([makeSighting(), makeSighting({ description: 'Lejos', lat: -35.5 })])
+  it('lists sightings within 2 km of the user and no others', async () => {
+    const user = userEvent.setup()
+    const source = new FakeSightingsSource()
+    source.rows = [
+      makeSighting({ ...from(START, 1900), description: 'Cerca' }),
+      makeSighting({ ...from(START, 2100), description: 'Lejos' }),
+    ]
+    render(<App source={source} />)
+    act(() => {
+      lastMap().emit('moveend')
+      source.setStatus('connected')
+    })
+    await locateAt(user)
+    await screen.findByRole('button', { name: /Cerca/ })
     expect(screen.queryByRole('button', { name: /Lejos/ })).not.toBeInTheDocument()
   })
 
-  it('adds live inserts and removes closures and deletes', async () => {
-    const { source } = await renderWith()
-    const live = makeSighting({ description: 'Gato naranja' })
-    act(() => source.insert(live))
-    expect(screen.getByRole('button', { name: /Gato naranja/ })).toBeInTheDocument()
+  it('lists sightings near the user even when they are outside the visible map area', async () => {
+    const near = makeSighting({ ...from(FAR_FROM_MAP, 800), description: 'Cerca del usuario' })
+    const inView = makeSighting({ description: 'Solo en el mapa' }) // visible, but ~12 km from the user
+    const user = userEvent.setup()
+    const source = new FakeSightingsSource()
+    source.rows = [near, inView]
+    render(<App source={source} />)
+    act(() => {
+      lastMap().emit('moveend')
+      source.setStatus('connected')
+    })
+    await locateAt(user, FAR_FROM_MAP.lat, FAR_FROM_MAP.lng)
+    expect(await screen.findByRole('button', { name: /Cerca del usuario/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Solo en el mapa/ })).not.toBeInTheDocument()
+  })
+
+  it('sorts by distance, nearest first, with the distance shown', async () => {
+    await renderWith([
+      makeSighting({ ...from(START, 1500), description: 'Lejos', created_at: ago(HOUR) }),
+      makeSighting({ ...from(START, 100), description: 'Cerca', created_at: ago(5 * HOUR) }),
+    ])
+    await screen.findByRole('button', { name: /Lejos/ })
+    const names = listed()
+    expect(names[0]).toContain('Cerca')
+    expect(names[0]).toContain('100 m')
+    expect(names[1]).toContain('1,5 km')
+  })
+
+  it('does not change when the map is panned or zoomed, while the pins follow the view', async () => {
+    const insideView = makeSighting({ description: 'Mapa uno' })
+    await renderWith([insideView, makeSighting({ ...from(START, 300), description: 'Mapa dos', lng: -58.3816 })])
+    const before = listed()
+    expect(before).toHaveLength(2)
+    await waitFor(() => expect(pinCount()).toBe(2))
+
+    // Pan to another part of the city, away from both sightings and the user.
+    act(() => {
+      lastMap().bounds = { west: -58.6, south: -34.8, east: -58.55, north: -34.75 }
+      lastMap().emit('moveend')
+    })
+    await waitFor(() => expect(pinCount()).toBe(0))
+    expect(listed()).toEqual(before)
+    expect(screen.getByText('En vivo · 2 cerca')).toBeInTheDocument()
+  })
+
+  it('loads the area around the user, not around the map', async () => {
+    const { source } = await renderWith([], { located: false })
+    const user = userEvent.setup()
+    const before = source.fetches.length
+    await locateAt(user, FAR_FROM_MAP.lat, FAR_FROM_MAP.lng)
+    await waitFor(() => expect(source.fetches.length).toBeGreaterThan(before))
+    const around = source.fetches.slice(before).find(({ bbox }) => bbox.minLat < FAR_FROM_MAP.lat && bbox.maxLat > FAR_FROM_MAP.lat && bbox.minLng < FAR_FROM_MAP.lng && bbox.maxLng > FAR_FROM_MAP.lng)
+    expect(around).toBeDefined()
+    expect(around!.bbox.maxLat - around!.bbox.minLat).toBeLessThan(0.1) // about 5 km, not a map view
+  })
+
+  it('refreshes when the user moves meaningfully and keeps the list sorted for the new position', async () => {
+    const a = makeSighting({ ...from(START, 100), description: 'Cerca' })
+    const b = makeSighting({ ...from(START, 1900), description: 'Lejos' })
+    const { source, geo } = await renderWith([b, a])
+    await screen.findByRole('button', { name: /Lejos/ })
+    const fetches = source.fetches.length
+    geo!.fix(from(START, 1700).lat, START.lng)
+    await waitFor(() => expect(source.fetches.length).toBeGreaterThan(fetches))
+    await waitFor(() => expect(listed()[0]).toContain('Lejos'))
+  })
+
+  it('shows live inserts inside the radius (wherever the map is) and ignores the ones outside', async () => {
+    const { source } = await renderWith([makeSighting({ description: 'Perro de base' })])
+    act(() => source.insert(makeSighting({ ...from(START, 1000), description: 'Gato en vivo' })))
+    expect(screen.getByRole('button', { name: /Gato en vivo/ })).toBeInTheDocument()
+    act(() => source.insert(makeSighting({ ...from(START, 5000), description: 'Gato fuera' })))
+    expect(screen.queryByRole('button', { name: /Gato fuera/ })).not.toBeInTheDocument()
+  })
+
+  it('applies live updates and closures to the list', async () => {
+    const live = makeSighting({ ...from(START, 500), description: 'Gato naranja', status: 'lost' })
+    const { source } = await renderWith([live])
+    await screen.findByRole('button', { name: /Gato naranja/ })
+    act(() => source.update({ ...live, status: 'injured' }))
+    expect(within(screen.getByRole('button', { name: /Gato naranja/ })).getByText('Herido')).toBeInTheDocument()
     act(() => source.update({ ...live, closed_at: new Date().toISOString() }))
     expect(screen.queryByRole('button', { name: /Gato naranja/ })).not.toBeInTheDocument()
+    expect(screen.getByText('En vivo · 0 cerca')).toBeInTheDocument()
+  })
+
+  it('removes a deleted sighting from the list', async () => {
+    const { source } = await renderWith()
     act(() => source.remove(source.rows[0].id))
     expect(screen.queryByRole('button', { name: /Perro marrón/ })).not.toBeInTheDocument()
   })
@@ -125,6 +219,51 @@ describe('"Cerca tuyo" list', () => {
   it('sends the pins to the map', async () => {
     await renderWith()
     await waitFor(() => expect(pinCount()).toBe(1))
+  })
+
+  describe('without a location', () => {
+    const PROMPT = 'Activá tu ubicación para ver los avistamientos cerca tuyo'
+
+    it('asks the user to turn it on, with a button, and lists nothing', async () => {
+      await renderWith([makeSighting()], { located: false })
+      const panel = within(screen.getByRole('complementary', { name: 'Avistamientos cercanos' }))
+      expect(panel.getByText(PROMPT)).toBeInTheDocument()
+      expect(panel.getByRole('button', { name: 'Activar ubicación' })).toBeInTheDocument()
+      expect(panel.queryByRole('button', { name: /Perro marrón/ })).not.toBeInTheDocument()
+      expect(panel.queryByText(/No hay avistamientos/)).not.toBeInTheDocument()
+    })
+
+    it('the button requests the location, and the list shows up with the first fix', async () => {
+      const { user } = await renderWith([makeSighting()], { located: false })
+      const geo = stubGeolocation()
+      await user.click(screen.getByRole('button', { name: 'Activar ubicación' }))
+      expect(geo.geolocation.watchPosition).toHaveBeenCalledTimes(1)
+      geo.fix(START.lat, START.lng)
+      expect(await screen.findByRole('button', { name: /Perro marrón/ })).toBeInTheDocument()
+      expect(screen.queryByText(PROMPT)).not.toBeInTheDocument()
+    })
+
+    it('keeps asking when the permission is denied, and says why', async () => {
+      const { user } = await renderWith([makeSighting()], { located: false })
+      const geo = stubGeolocation()
+      await user.click(screen.getByRole('button', { name: 'Activar ubicación' }))
+      geo.deny()
+      expect(screen.getByText(PROMPT)).toBeInTheDocument()
+      expect(screen.getAllByText(/Activá el permiso de ubicación/).length).toBeGreaterThan(0)
+    })
+
+    it('keeps asking when the browser cannot locate at all', async () => {
+      const { user } = await renderWith([makeSighting()], { located: false })
+      vi.stubGlobal('navigator', {})
+      await user.click(screen.getByRole('button', { name: 'Activar ubicación' }))
+      expect(screen.getByText(PROMPT)).toBeInTheDocument()
+      expect(screen.getByText('Tu navegador no permite obtener la ubicación.')).toBeInTheDocument()
+    })
+
+    it('does not touch the map pins: they still follow the visible area', async () => {
+      await renderWith([makeSighting()], { located: false })
+      await waitFor(() => expect(pinCount()).toBe(1))
+    })
   })
 })
 
@@ -144,6 +283,15 @@ describe('filters', () => {
     await waitFor(() => expect(pinCount()).toBe(1))
     await user.click(screen.getByRole('button', { name: 'Todos' }))
     expect(screen.getByRole('button', { name: /Perro reciente/ })).toBeInTheDocument()
+  })
+
+  it('marks each status chip with its pin color (S11)', async () => {
+    await renderWith(rows())
+    const group = within(screen.getByRole('group', { name: 'Estado' }))
+    expect(group.getByRole('button', { name: 'Cualquier estado' })).not.toHaveClass('chip-dot')
+    for (const [name, status] of [['Perdido', 'lost'], ['Herido', 'injured'], ['Lo tiene alguien', 'with_me'], ['Rescatado', 'rescued']]) {
+      expect(group.getByRole('button', { name })).toHaveClass('chip-dot', `chip-dot-${status}`)
+    }
   })
 
   it('offers dogs, cats and others', async () => {
@@ -224,38 +372,23 @@ describe('sighting detail', () => {
 
 describe('geolocation', () => {
   it('has a locate button of at least 48 px', async () => {
-    await renderWith()
+    await renderWith([makeSighting()], { located: false })
     expect(screen.getByRole('button', { name: 'Mi ubicación' })).toHaveClass('locate-button')
   })
 
-  it('centers on the user, draws the dot, and sorts the list by distance', async () => {
-    const geo = stubGeolocation()
-    const far = makeSighting({ description: 'Lejos', lat: -34.59, lng: -58.37, created_at: ago(HOUR) })
-    const near = makeSighting({ description: 'Cerca', lat: -34.61, lng: -58.39, created_at: ago(5 * HOUR) })
-    const { user } = await renderWith([far, near])
-    // Newest first until the position is known.
-    let names = screen.getAllByRole('button', { name: /Lejos|Cerca/ }).map((b) => b.textContent)
-    expect(names[0]).toContain('Lejos')
-
-    await user.click(screen.getByRole('button', { name: 'Mi ubicación' }))
-    expect(geo.geolocation.watchPosition).toHaveBeenCalledTimes(1)
-    geo.fix(-34.61, -58.39)
-
-    names = screen.getAllByRole('button', { name: /Lejos|Cerca/ }).map((b) => b.textContent)
-    expect(names[0]).toContain('Cerca')
-    expect(names[0]).toContain('0 m')
-    expect(names[1]).toMatch(/\d,\d km/)
-    expect(lastMap().flyTo).toHaveBeenCalledWith({ center: [-58.39, -34.61], zoom: 16 })
+  it('centers on the user and draws the dot', async () => {
+    await renderWith([])
+    expect(lastMap().flyTo).toHaveBeenCalledWith({ center: [START.lng, START.lat], zoom: 16 })
     const dot = lastMap().getSource('user')!.data as { features: unknown[] }
     expect(dot.features).toHaveLength(1)
   })
 
   it('shows a short message when the permission is denied', async () => {
+    const { user } = await renderWith([makeSighting()], { located: false })
     const geo = stubGeolocation()
-    const { user } = await renderWith()
     await user.click(screen.getByRole('button', { name: 'Mi ubicación' }))
     geo.deny()
-    expect(screen.getByText(/Activá el permiso de ubicación/)).toBeInTheDocument()
+    expect(screen.getAllByText(/Activá el permiso de ubicación/).length).toBeGreaterThan(0)
   })
 })
 
@@ -263,7 +396,6 @@ describe('theme', () => {
   it('restyles the map when the theme changes', async () => {
     const { user } = await renderWith()
     expect(lastMap().style).toBe('https://tiles.openfreemap.org/styles/liberty')
-    await user.click(screen.getByRole('button', { name: 'Tema: según el sistema' })) // → light
     await user.click(screen.getByRole('button', { name: 'Tema: claro' })) // → dark
     await waitFor(() => expect(lastMap().style).toBe('https://tiles.openfreemap.org/styles/dark'))
   })

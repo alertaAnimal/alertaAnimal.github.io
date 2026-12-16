@@ -6,6 +6,7 @@ import { FakeAuth } from './auth/testing'
 import { makeServices, stubGps, type FakeServices } from './report/testing'
 import { FakeSightingsSource, makeSighting } from './sightings/testing'
 import { FakeMap } from './test/fakeMaplibre'
+import { locateAt } from './test/geolocation'
 
 function stubMedia(desktop: boolean) {
   vi.stubGlobal('matchMedia', (query: string) => ({
@@ -171,6 +172,7 @@ describe('closing your own sighting', () => {
   it('removes the pin and the list entry and closes the detail', async () => {
     const mine = own()
     const { user, services } = await renderApp({ auth: new FakeAuth({ id: 'user-1', displayName: 'Luna' }), rows: [mine, makeSighting({ description: 'De otra persona' })] })
+    await locateAt(user)
     await user.click(await screen.findByRole('button', { name: /Mi perro visto/ }))
     await user.click(screen.getByRole('button', { name: 'Cerrar avistamiento' }))
     await user.click(screen.getByRole('button', { name: 'Sí, cerrar' }))
@@ -184,6 +186,7 @@ describe('closing your own sighting', () => {
 
   it("does not offer it on someone else's sighting", async () => {
     const { user } = await renderApp({ auth: new FakeAuth({ id: 'user-1', displayName: 'Luna' }), rows: [makeSighting({ description: 'De otra persona' })] })
+    await locateAt(user)
     await user.click(await screen.findByRole('button', { name: /De otra persona/ }))
     expect(screen.queryByRole('button', { name: 'Cerrar avistamiento' })).not.toBeInTheDocument()
   })

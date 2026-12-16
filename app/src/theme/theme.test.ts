@@ -1,47 +1,35 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import {
-  THEME_STORAGE_KEY,
-  applyTheme,
-  nextPreference,
-  readPreference,
-  resolveTheme,
-} from './theme'
+import { THEME_STORAGE_KEY, applyTheme, readTheme, toggleTheme } from './theme'
 
-describe('resolveTheme', () => {
-  it('follows the system when the preference is system', () => {
-    expect(resolveTheme('system', true)).toBe('dark')
-    expect(resolveTheme('system', false)).toBe('light')
-  })
-
-  it('uses the explicit preference regardless of the system', () => {
-    expect(resolveTheme('dark', false)).toBe('dark')
-    expect(resolveTheme('light', true)).toBe('light')
-  })
-})
-
-describe('readPreference', () => {
+describe('readTheme', () => {
   beforeEach(() => localStorage.clear())
 
-  it('defaults to system when nothing is stored', () => {
-    expect(readPreference(localStorage)).toBe('system')
+  it('defaults to light when nothing is stored', () => {
+    expect(readTheme(localStorage)).toBe('light')
   })
 
-  it('returns a stored valid preference', () => {
+  it('returns a stored light or dark', () => {
     localStorage.setItem(THEME_STORAGE_KEY, 'dark')
-    expect(readPreference(localStorage)).toBe('dark')
+    expect(readTheme(localStorage)).toBe('dark')
+    localStorage.setItem(THEME_STORAGE_KEY, 'light')
+    expect(readTheme(localStorage)).toBe('light')
   })
 
-  it('ignores an invalid stored value', () => {
+  it('resolves a stored "system" (the removed third mode) to light', () => {
+    localStorage.setItem(THEME_STORAGE_KEY, 'system')
+    expect(readTheme(localStorage)).toBe('light')
+  })
+
+  it('resolves an invalid stored value to light', () => {
     localStorage.setItem(THEME_STORAGE_KEY, 'purple')
-    expect(readPreference(localStorage)).toBe('system')
+    expect(readTheme(localStorage)).toBe('light')
   })
 })
 
-describe('nextPreference', () => {
-  it('cycles system → light → dark → system', () => {
-    expect(nextPreference('system')).toBe('light')
-    expect(nextPreference('light')).toBe('dark')
-    expect(nextPreference('dark')).toBe('system')
+describe('toggleTheme', () => {
+  it('switches between light and dark', () => {
+    expect(toggleTheme('light')).toBe('dark')
+    expect(toggleTheme('dark')).toBe('light')
   })
 })
 

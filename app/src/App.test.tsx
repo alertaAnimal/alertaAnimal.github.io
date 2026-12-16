@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
@@ -27,21 +27,25 @@ describe('App shell', () => {
     expect(screen.getByRole('complementary', { name: 'Avistamientos cercanos' })).toBeInTheDocument()
   })
 
-  it('starts with the system theme', () => {
-    mockSystemDark(true)
+  it('shows the map credits when the app opens, with the (i) to bring them back (S10)', () => {
+    mockSystemDark(false)
     render(<App />)
-    expect(document.documentElement.dataset.theme).toBe('dark')
-    expect(screen.getByRole('button', { name: 'Tema: según el sistema' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'OpenStreetMap' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '© OpenMapTiles' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Créditos del mapa' })).toBeInTheDocument()
   })
 
-  it('cycles the theme with the toggle and remembers it', async () => {
+  it('starts light by default, even when the system is dark (S13)', () => {
+    mockSystemDark(true)
+    render(<App />)
+    expect(document.documentElement.dataset.theme).toBe('light')
+    expect(screen.getByRole('button', { name: 'Tema: claro' })).toBeInTheDocument()
+  })
+
+  it('has only two modes: the toggle goes light → dark → light and remembers it', async () => {
     mockSystemDark(false)
     render(<App />)
     const user = userEvent.setup()
-
-    await user.click(screen.getByRole('button', { name: 'Tema: según el sistema' }))
-    expect(document.documentElement.dataset.theme).toBe('light')
-    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('light')
 
     await user.click(screen.getByRole('button', { name: 'Tema: claro' }))
     expect(document.documentElement.dataset.theme).toBe('dark')
@@ -49,10 +53,17 @@ describe('App shell', () => {
 
     await user.click(screen.getByRole('button', { name: 'Tema: oscuro' }))
     expect(document.documentElement.dataset.theme).toBe('light')
-    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('system')
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('light')
+    expect(screen.queryByRole('button', { name: /según el sistema/ })).not.toBeInTheDocument()
   })
 
-  it('follows OS theme changes while set to system', () => {
+  it('keeps the theme toggle in the top bar', () => {
+    mockSystemDark(false)
+    render(<App />)
+    expect(within(screen.getByRole('banner')).getByRole('button', { name: 'Tema: claro' })).toBeInTheDocument()
+  })
+
+  it('no longer follows OS theme changes', () => {
     const listeners = new Set<(event: { matches: boolean }) => void>()
     vi.stubGlobal('matchMedia', (query: string) => ({
       matches: false,
@@ -64,7 +75,14 @@ describe('App shell', () => {
     expect(document.documentElement.dataset.theme).toBe('light')
 
     act(() => listeners.forEach((listener) => listener({ matches: true })))
-    expect(document.documentElement.dataset.theme).toBe('dark')
+    expect(document.documentElement.dataset.theme).toBe('light')
+  })
+
+  it('resolves a stored "system" value to light', () => {
+    mockSystemDark(true)
+    localStorage.setItem(THEME_STORAGE_KEY, 'system')
+    render(<App />)
+    expect(document.documentElement.dataset.theme).toBe('light')
   })
 
   it('restores a saved theme on start', () => {

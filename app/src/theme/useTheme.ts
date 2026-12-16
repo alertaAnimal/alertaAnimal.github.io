@@ -1,35 +1,18 @@
 import { useEffect, useState } from 'react'
-import {
-  DARK_QUERY,
-  THEME_STORAGE_KEY,
-  applyTheme,
-  readPreference,
-  resolveTheme,
-  type ResolvedTheme,
-  type ThemePreference,
-} from './theme'
+import { THEME_STORAGE_KEY, applyTheme, readTheme, type ResolvedTheme } from './theme'
 
-/** Theme preference persisted in localStorage, following the OS while set to "system". */
+/** Theme (light or dark) persisted in localStorage. */
 export function useTheme() {
-  const [preference, setPreference] = useState<ThemePreference>(() => readPreference(localStorage))
-  const [systemDark, setSystemDark] = useState(() => matchMedia(DARK_QUERY).matches)
-  const theme: ResolvedTheme = resolveTheme(preference, systemDark)
-
-  useEffect(() => {
-    const query = matchMedia(DARK_QUERY)
-    const onChange = (event: MediaQueryListEvent) => setSystemDark(event.matches)
-    query.addEventListener('change', onChange)
-    return () => query.removeEventListener('change', onChange)
-  }, [])
+  const [theme, setTheme] = useState<ResolvedTheme>(() => readTheme(localStorage))
 
   useEffect(() => {
     applyTheme(document, theme)
   }, [theme])
 
-  const choose = (next: ThemePreference) => {
+  const choose = (next: ResolvedTheme) => {
     localStorage.setItem(THEME_STORAGE_KEY, next)
-    setPreference(next)
+    setTheme(next)
   }
 
-  return { preference, theme, choose }
+  return { theme, choose }
 }
