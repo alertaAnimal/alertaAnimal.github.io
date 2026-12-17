@@ -1,0 +1,14 @@
+# Security headers for Cloudflare Workers static assets (copied to dist/ by Vite).
+# connect-src lists every service the app talks to: Supabase (REST, Storage, Realtime),
+# OpenFreeMap tiles, Nominatim (reverse geocoding) and Georef AR (address search).
+# The script hash allows only the theme pre-paint script in index.html; if that script
+# changes, recompute its sha256 (see app/README.md, "Deploy").
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-jpCBdbU/TdhObvngWHFOBni4RgtqSIzieXXTI2aOMEQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://tiles.openfreemap.org; font-src 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://tiles.openfreemap.org https://nominatim.openstreetmap.org https://apis.datos.gob.ar; worker-src 'self' blob:; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(self), camera=(self), microphone=(), payment=()
+
+# The service worker must be revalidated on every load so new deploys reach users.
+/sw.js
+  Cache-Control: no-cache

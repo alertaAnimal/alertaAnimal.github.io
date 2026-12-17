@@ -111,6 +111,17 @@ Opened from the user's avatar and name in the top bar (visitors get a small menu
 - **Historial**: the user's own sightings (open and closed) and own comments (deleted ones shown as such), newest first, the latest 50 of each (`HISTORY_LIMIT`; the list says when it is capped). It reads the existing `sightings` and `comments` tables by `author_id` (both indexed) through the app-owned `HistorySource`; no new tables, no activity tracking. Tapping an open sighting (or a comment on one) closes Configuración and opens it on the map; closed ones are listed but not openable.
 - **Sobre la app**: what the app is for, how location privacy works (public point rounded to ~50 m, exact point only for the author, photos re-encoded without GPS data), map credits and the app version (`package.json`).
 
+## Deploy
+
+The app is a static PWA served by Cloudflare Workers static assets (`wrangler.jsonc`, SPA routing).
+
+- **When:** `.github/workflows/app-deploy.yml` runs on every push to `main` that touches `app/` (or by hand from the Actions tab). It runs types, lint, tests and the build, and deploys only if all pass.
+- **Secrets (repository secrets):** `CLOUDFLARE_API_TOKEN` (template "Edit Cloudflare Workers": Workers Scripts Edit + Account Settings Read), `CLOUDFLARE_ACCOUNT_ID`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (main project).
+- **Security headers:** `public/_headers` (CSP, Permissions-Policy, no-cache for `sw.js`). The CSP allows the theme script in `index.html` by its hash: after editing that script, rebuild and recompute it with `node -e "const h=require('fs').readFileSync('dist/index.html','utf8').match(/<script>([\s\S]*?)<\/script>/)[1];console.log('sha256-'+require('crypto').createHash('sha256').update(h).digest('base64'))"`. Any new external service must be added to `connect-src`/`img-src`.
+- **Check locally:** `npm run build && npx wrangler@4 dev --local` serves `dist/` with the same headers on http://localhost:8787.
+- **Rollback:** Cloudflare dashboard → Workers & Pages → `alertaanimal` → Deployments → Rollback, or `npx wrangler rollback` inside `app/`. No database migration is undone by a rollback.
+- **After the first deploy:** Supabase → Authentication → URL Configuration: Site URL = the production URL; Redirect URLs = the production URL and `http://localhost:5173`.
+
 ## Design
 
 Screens and tokens come from `../design/alerta-animal/` (OpenPencil briefs).
