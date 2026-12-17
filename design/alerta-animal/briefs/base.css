@@ -1,0 +1,42 @@
+/* AlertaAnimal — design tokens for the first briefs (mobile-first, 390px) */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Inter, Arial, sans-serif; color: #1f2933; background: #ffffff; }
+
+.screen { width: 390px; height: 844px; display: flex; flex-direction: column; background: #fffaf5; position: relative; overflow: hidden; }
+
+/* Top bar */
+.topbar { height: 64px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; background: #ffffff; border-bottom: 1px solid #f0e6dc; }
+.brand { font-size: 20px; font-weight: 800; color: #e8590c; }
+.brand span { color: #0b7285; }
+.avatar { width: 36px; height: 36px; border-radius: 18px; background: #0b7285; color: #ffffff; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.icon-btn { width: 40px; height: 40px; border-radius: 20px; background: #f1f3f5; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; color: #1f2933; }
+.title { font-size: 18px; font-weight: 700; }
+
+/* Buttons */
+.btn { height: 52px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; padding: 0 20px; }
+.btn-primary { background: #e8590c; color: #ffffff; }
+.btn-secondary { background: #ffffff; color: #0b7285; border: 2px solid #0b7285; }
+.btn-ghost { background: #f1f3f5; color: #1f2933; }
+
+/* Chips */
+.chips { display: flex; gap: 8px; }
+.chip { height: 34px; padding: 0 14px; border-radius: 17px; background: #ffffff; border: 1px solid #dee2e6; font-size: 14px; font-weight: 600; display: flex; align-items: center; }
+.chip.on { background: #0b7285; color: #ffffff; border-color: #0b7285; }
+
+/* Cards */
+.card { background: #ffffff; border-radius: 16px; border: 1px solid #f0e6dc; padding: 14px; display: flex; gap: 12px; }
+.thumb { width: 64px; height: 64px; border-radius: 12px; background: #ffd8a8; flex-shrink: 0; }
+.thumb.b { background: #c5f6fa; }
+.thumb.c { background: #e9ecef; }
+.meta { font-size: 13px; color: #697586; }
+.strong { font-size: 15px; font-weight: 700; }
+.tag { height: 22px; padding: 0 8px; border-radius: 6px; font-size: 12px; font-weight: 700; display: flex; align-items: center; }
+.tag-lost { background: #fff0e6; color: #d9480f; }
+.tag-seen { background: #e3fafc; color: #0b7285; }
+.tag-ok { background: #ebfbee; color: #2b8a3e; }
+
+/* Fields */
+.label { font-size: 14px; font-weight: 700; margin-bottom: 8px; }
+.input { height: 50px; border-radius: 12px; border: 1px solid #ced4da; background: #ffffff; padding: 0 14px; display: flex; align-items: center; font-size: 15px; color: #697586; }
+.textarea { height: 96px; align-items: flex-start; padding-top: 14px; }
+.section { padding: 16px; display: flex; flex-direction: column; gap: 6px; }

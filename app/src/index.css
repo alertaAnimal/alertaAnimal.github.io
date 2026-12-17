@@ -1,0 +1,1638 @@
+/* Design tokens from design/alerta-animal/briefs/base.css, with a dark variant. */
+:root {
+  color-scheme: light;
+  --color-bg: #fffaf5;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f1f3f5;
+  --color-border: #f0e6dc;
+  --color-border-strong: #ced4da;
+  --color-text: #1f2933;
+  --color-text-muted: #56606d;
+  --color-primary: #e8590c;
+  --color-on-primary: #ffffff;
+  /* Primary darkened so text on it keeps AA contrast (>= 4.5:1). */
+  --color-primary-strong: #ba470a;
+  --color-secondary: #0b7285;
+  --color-map-placeholder: #e9f0e4;
+  --tag-lost: #8a5a00;
+  --tag-injured: #c92a2a;
+  --tag-rescued: #237032;
+  /* Status colors: the same fill as the map pin (STATUS_COLOR in map/layers.ts) in both themes, with text on top
+     that keeps AA contrast (>= 4.5:1). */
+  --status-lost: #fab005;
+  --on-status-lost: #1f2933;
+  --status-injured: #c92a2a;
+  --on-status-injured: #ffffff;
+  --status-with_me: #1864ab;
+  --on-status-with_me: #ffffff;
+  --status-rescued: #268038;
+  --on-status-rescued: #ffffff;
+
+  --radius-card: 16px;
+  --tap-size: 48px;
+  --topbar-height: 56px;
+  font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  color: var(--color-text);
+  background: var(--color-bg);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-bg: #0e1113;
+  --color-surface: #14171a;
+  --color-surface-muted: #22272c;
+  --color-border: #2a3036;
+  --color-border-strong: #3a424a;
+  --color-text: #e9ecef;
+  --color-text-muted: #9aa5b1;
+  --color-primary: #ff7a2e;
+  --color-on-primary: #1a0d05;
+  --color-primary-strong: #cc6225;
+  --color-secondary: #3bc9db;
+  --color-map-placeholder: #1d2428;
+  --tag-lost: #fcc419;
+  --tag-injured: #ff8787;
+  --tag-rescued: #69db7c;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-text);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.app {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.topbar {
+  height: calc(var(--topbar-height) + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) 12px 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.brand {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--color-primary);
+}
+
+.brand span {
+  color: var(--color-secondary);
+}
+
+.icon-button {
+  width: var(--tap-size);
+  height: var(--tap-size);
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+  font-size: 20px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.icon-button:focus-visible {
+  outline: 3px solid var(--color-secondary);
+  outline-offset: 2px;
+}
+
+.topbar-actions {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Buttons: 48 px tall for thumbs. */
+.btn {
+  min-height: var(--tap-size);
+  padding: 0 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.btn:focus-visible {
+  outline: 3px solid var(--color-secondary);
+  outline-offset: 2px;
+}
+
+.btn-primary {
+  background: var(--color-primary-strong);
+  color: var(--color-on-primary);
+}
+
+.btn-outline {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border-color: var(--color-border-strong);
+}
+
+.btn-quiet {
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+}
+
+.btn-compact {
+  padding: 0 14px;
+}
+
+/* Signed-in user in the top bar: one button that opens Configuración. */
+.auth-user {
+  min-width: 0;
+  min-height: var(--tap-size);
+  padding: 0 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.auth-user:focus-visible {
+  outline: 3px solid var(--color-secondary);
+  outline-offset: 2px;
+}
+
+.avatar {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-secondary);
+  color: var(--color-on-primary);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.auth-name {
+  max-width: 14ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Sign-in sheet (brief 04): bottom sheet on phones, centered card on desktop. */
+.auth-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgb(0 0 0 / 50%);
+}
+
+.auth-sheet {
+  width: 100%;
+  max-width: 440px;
+  max-height: 100%;
+  overflow-y: auto;
+  background: var(--color-bg);
+  color: var(--color-text);
+  border-radius: 24px 24px 0 0;
+}
+
+.auth-hero {
+  padding: 28px 24px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--color-primary-strong);
+  color: var(--color-on-primary);
+}
+
+.auth-logo {
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  background: var(--color-surface);
+  color: var(--color-primary-strong);
+  font-size: 28px;
+  font-weight: 800;
+}
+
+.auth-title {
+  font-size: 28px;
+  font-weight: 800;
+}
+
+.auth-tagline {
+  font-size: 16px;
+}
+
+.auth-body {
+  padding: 20px 24px calc(24px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.auth-label {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.auth-input {
+  min-height: var(--tap-size);
+  padding: 0 14px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 12px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 16px;
+}
+
+.auth-input::placeholder {
+  color: var(--color-text-muted);
+}
+
+.auth-input:focus-visible {
+  outline: 3px solid var(--color-secondary);
+  outline-offset: 2px;
+}
+
+.auth-input[aria-invalid='true'] {
+  border-color: var(--tag-injured);
+}
+
+.auth-error {
+  color: var(--tag-injured);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--color-border-strong);
+}
+
+.auth-google-mark {
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #4285f4;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.auth-privacy {
+  color: var(--color-text-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+@media (min-width: 600px) {
+  .auth-backdrop {
+    align-items: center;
+  }
+
+  .auth-sheet {
+    max-height: calc(100% - 32px);
+    border-radius: var(--radius-card);
+    box-shadow: 0 2px 12px rgb(0 0 0 / 30%);
+  }
+}
+
+/* Configuración: bottom sheet on phones, centered card on desktop. */
+.settings-sheet {
+  width: 100%;
+  max-width: 520px;
+  height: 90%;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg);
+  color: var(--color-text);
+  border-radius: 24px 24px 0 0;
+}
+
+.settings-header {
+  padding: 12px 12px 4px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.settings-title {
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.settings-tabs {
+  padding: 0 12px;
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--color-border-strong);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.settings-tab {
+  flex: 1 0 auto;
+  min-height: var(--tap-size);
+  padding: 0 14px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.settings-tab[aria-selected='true'] {
+  border-bottom-color: var(--color-primary-strong);
+  color: var(--color-text);
+}
+
+.settings-tab:focus-visible {
+  outline: 3px solid var(--color-secondary);
+  outline-offset: -3px;
+}
+
+.settings-panel {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 20px calc(24px + env(safe-area-inset-bottom));
+}
+
+.settings-block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.settings-block .auth-form,
+.settings-block .history-list {
+  width: 100%;
+}
+
+.settings-subtitle {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.settings-hint {
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.settings-ok {
+  color: var(--tag-rescued);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.settings-facts {
+  display: flex;
+  gap: 8px;
+  font-size: 15px;
+}
+
+.settings-facts dt {
+  color: var(--color-text-muted);
+}
+
+.settings-facts dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.settings-list {
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.settings-panel a {
+  color: var(--color-secondary);
+  font-weight: 600;
+}
+
+.history-list {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.history-item {
+  width: 100%;
+  min-height: var(--tap-size);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+}
+
+button.history-item {
+  cursor: pointer;
+}
+
+button.history-item:focus-visible {
+  outline: 3px solid var(--color-secondary);
+  outline-offset: 2px;
+}
+
+.history-item-static {
+  background: var(--color-surface-muted);
+}
+
+.history-title {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.history-deleted {
+  color: var(--color-text-muted);
+  font-style: italic;
+  font-weight: 400;
+}
+
+.history-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+@media (min-width: 600px) {
+  .settings-sheet {
+    height: min(640px, calc(100% - 32px));
+    border-radius: var(--radius-card);
+    box-shadow: 0 2px 12px rgb(0 0 0 / 30%);
+  }
+}
+
+/* Mobile: map on top, list as a bottom panel. */
+.layout {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.map-area {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  background: var(--color-map-placeholder);
+}
+
+.map-area .map-canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.panel {
+  max-height: 40%;
+  overflow-y: auto;
+  padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+  border-radius: 24px 24px 0 0;
+}
+
+.panel-title {
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.empty {
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
+.locate-prompt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+/* Over the map: filters, live status, notices. */
+.map-overlay {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.map-overlay > * {
+  pointer-events: auto;
+}
+
+.filters {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.chip-group {
+  display: flex;
+  gap: 8px;
+  flex: none;
+}
+
+.chip {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.chip[aria-pressed='true'] {
+  background: var(--color-secondary);
+  border-color: var(--color-secondary);
+  color: var(--color-on-primary);
+}
+
+.chip:focus-visible,
+.sighting-card:focus-visible {
+  outline: 3px solid var(--color-secondary);
+  outline-offset: 2px;
+}
+
+.pill,
+.notice {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 20%);
+}
+
+.pill-live::before,
+.pill-warn::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--tag-rescued);
+}
+
+.pill-warn::before {
+  background: var(--tag-lost);
+}
+
+.notice {
+  max-width: 420px;
+  border-radius: var(--radius-card);
+  font-weight: 500;
+}
+
+/* Map credit: the (i) is always there; the text above it (phones) or beside it (desktop) folds away. */
+.map-attribution {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  z-index: 2;
+  max-width: calc(100% - 88px);
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-start;
+  pointer-events: none;
+}
+
+.map-attribution > * {
+  pointer-events: auto;
+}
+
+/* The tap area is 48 px; the visible circle is smaller. */
+.map-attribution-button {
+  width: var(--tap-size);
+  height: var(--tap-size);
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.map-attribution-button span {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 14px;
+  font-weight: 700;
+  font-style: italic;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 30%);
+}
+
+.map-attribution-button:focus-visible {
+  outline: 3px solid var(--color-secondary);
+  outline-offset: -3px;
+}
+
+/* Raised above the floating "Reportar avistamiento" button on phones. */
+.map-attribution-text {
+  margin-bottom: 16px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 12px;
+  line-height: 1.5;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 25%);
+}
+
+.map-attribution-text a {
+  color: var(--color-secondary);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.locate-button {
+  position: absolute;
+  right: 16px;
+  /* Above the floating "Reportar avistamiento" button. */
+  bottom: 88px;
+  background: var(--color-surface);
+  box-shadow: 0 1px 6px rgb(0 0 0 / 30%);
+  display: grid;
+  place-items: center;
+}
+
+/* "Cerca tuyo" list. */
+.sighting-list {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sighting-card {
+  width: 100%;
+  min-height: var(--tap-size);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  cursor: pointer;
+}
+
+.sighting-title {
+  font-size: 15px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.sighting-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.tag {
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.tag-lost {
+  background: var(--status-lost);
+  color: var(--on-status-lost);
+}
+
+.tag-injured {
+  background: var(--status-injured);
+  color: var(--on-status-injured);
+}
+
+.tag-with_me {
+  background: var(--status-with_me);
+  color: var(--on-status-with_me);
+}
+
+.tag-rescued {
+  background: var(--status-rescued);
+  color: var(--on-status-rescued);
+}
+
+/* Status filter chips carry a dot in the pin color. */
+.chip-dot::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  border: 1px solid var(--color-text);
+  border-radius: 50%;
+  background: var(--chip-dot);
+}
+
+.chip-dot-lost {
+  --chip-dot: var(--status-lost);
+}
+
+.chip-dot-injured {
+  --chip-dot: var(--status-injured);
+}
+
+.chip-dot-with_me {
+  --chip-dot: var(--status-with_me);
+}
+
+.chip-dot-rescued {
+  --chip-dot: var(--status-rescued);
+}
+
+/* Detail: bottom sheet on phones, floating card on desktop. */
+/* The sheet scrolls as a whole; the composer sticks to its bottom edge. --keyboard-inset (set from the visual
+   viewport, see useKeyboardInset) lifts it above the on-screen keyboard. */
+.detail {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: var(--keyboard-inset, 0px);
+  z-index: 10;
+  max-height: calc(75% - var(--keyboard-inset, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px 16px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--color-surface);
+  border-radius: 24px 24px 0 0;
+  box-shadow: 0 -4px 16px rgb(0 0 0 / 25%);
+}
+
+/* Brief 03: the detail can grow to full height so the thread has room. */
+.detail.detail-expanded {
+  height: calc(100% - var(--keyboard-inset, 0px));
+  max-height: none;
+  padding-top: calc(16px + env(safe-area-inset-top));
+  border-radius: 0;
+}
+
+/* Stays in view while the sheet scrolls; the title below slides up under it (negative margin). */
+.detail-bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  align-self: flex-end;
+  display: flex;
+  gap: 8px;
+  margin-bottom: calc(-1 * (var(--tap-size) + 8px));
+}
+
+.detail-bar .icon-button {
+  display: grid;
+  place-items: center;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 25%);
+}
+
+.detail-info {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 16px;
+}
+
+/* Without a thread below it, the sheet ends here. */
+.detail-info:last-child {
+  padding-bottom: calc(20px + env(safe-area-inset-bottom));
+}
+
+.detail-title {
+  padding-right: calc(var(--tap-size) * 2 + 8px);
+  font-size: 18px;
+}
+
+.detail-description {
+  font-size: 15px;
+}
+
+.detail-meta {
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
+/* Desktop: list on the left, map on the right. */
+@media (min-width: 900px) {
+  .layout {
+    flex-direction: row-reverse;
+  }
+
+  .panel {
+    width: 400px;
+    max-height: none;
+    border-top: 0;
+    border-right: 1px solid var(--color-border);
+    border-radius: 0;
+  }
+
+  .filters {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+
+  /* On desktop the report button lives in the top bar, so the locate button goes back to the corner, above the credit. */
+  .locate-button {
+    bottom: 64px;
+  }
+
+  .map-attribution {
+    left: auto;
+    right: 8px;
+    max-width: calc(100% - 16px);
+    flex-direction: row-reverse;
+    align-items: flex-end;
+  }
+
+  .map-attribution-text {
+    margin-bottom: 12px;
+  }
+
+  .detail,
+  .detail.detail-expanded {
+    position: absolute;
+    left: 16px;
+    right: auto;
+    bottom: 16px;
+    width: 380px;
+    height: auto;
+    /* Leaves room for the filters over the map. */
+    max-height: calc(100% - 96px);
+    padding-top: 16px;
+    border-radius: var(--radius-card);
+    box-shadow: 0 2px 12px rgb(0 0 0 / 30%);
+  }
+
+  .detail-expand {
+    display: none;
+  }
+
+  .detail-title {
+    padding-right: var(--tap-size);
+  }
+}
+
+/* Report action: floating over the map on phones, in the top bar on desktop. */
+.map-area .report-action {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  min-height: 56px;
+  padding: 0 24px;
+  border-radius: 999px;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 35%);
+}
+
+.topbar .report-action {
+  padding: 0 16px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Report form (brief 02): a full screen page on phones, a centered card on desktop. */
+.report-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  justify-content: center;
+  background: var(--color-bg);
+}
+
+.report-page {
+  width: 100%;
+  max-width: 560px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg);
+  color: var(--color-text);
+  outline: none;
+}
+
+.report-header {
+  padding: calc(8px + env(safe-area-inset-top)) 16px 8px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.report-title {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.report-form {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.report-form[hidden] {
+  display: none;
+}
+
+.report-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.report-section {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+
+.report-label {
+  display: block;
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.report-count {
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+p.report-count {
+  text-align: right;
+}
+
+.report-footer {
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+}
+
+.report-submit {
+  width: 100%;
+  min-height: 56px;
+}
+
+.report-problems {
+  margin-top: 8px;
+  color: var(--tag-injured);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.report-retry {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.report-retry-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Location: small map with the pin fixed in the middle, a card under it, then the address box. */
+.picker {
+  position: relative;
+  height: 220px;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  background: var(--color-map-placeholder);
+}
+
+.picker-map {
+  position: absolute;
+  inset: 0;
+}
+
+.picker-pin {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  border: 3px solid #ffffff;
+  border-radius: 50%;
+  background: var(--color-primary);
+  box-shadow: 0 1px 6px rgb(0 0 0 / 40%);
+  pointer-events: none;
+}
+
+.location-card {
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid var(--color-border);
+  border-top: 0;
+  border-radius: 0 0 var(--radius-card) var(--radius-card);
+  background: var(--color-surface);
+}
+
+.location-title {
+  font-weight: 700;
+}
+
+.location-detail {
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.location-tag {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--color-secondary) 16%, transparent);
+  color: var(--color-secondary);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.location-actions {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.address-search {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.suggestions {
+  list-style: none;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 12px;
+  background: var(--color-surface);
+}
+
+.suggestion {
+  width: 100%;
+  min-height: var(--tap-size);
+  padding: 8px 14px;
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.suggestion:focus-visible {
+  outline: 3px solid var(--color-secondary);
+  outline-offset: -3px;
+}
+
+.address-hint {
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.address-hint:empty {
+  display: none;
+}
+
+/* Photos. */
+.photo-grid {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 8px;
+}
+
+.photo-thumb {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--color-surface-muted);
+}
+
+.photo-thumb img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.photo-wait {
+  height: 100%;
+  display: grid;
+  place-items: center;
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+/* The tap area is 48 px; the visible circle is smaller. */
+.photo-remove {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: var(--tap-size);
+  height: var(--tap-size);
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.photo-remove span {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 65%);
+  color: #ffffff;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.photo-remove:focus-visible {
+  outline: 3px solid var(--color-secondary);
+  outline-offset: -3px;
+}
+
+.photo-add {
+  aspect-ratio: 1;
+  min-height: var(--tap-size);
+  display: grid;
+  place-items: center;
+  border: 2px dashed currentColor;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.photo-add-camera {
+  color: var(--color-primary-strong);
+}
+
+.photo-add-gallery {
+  color: var(--color-secondary);
+}
+
+.photo-add:focus-within {
+  outline: 3px solid var(--color-secondary);
+  outline-offset: 2px;
+}
+
+.photo-add:has(input:disabled) {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Species and status: segmented radio buttons. */
+.segmented {
+  padding: 4px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 4px;
+  border-radius: 12px;
+  background: var(--color-surface-muted);
+}
+
+.segment {
+  position: relative;
+  display: block;
+}
+
+.segment input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.segment span {
+  min-height: 48px;
+  padding: 0 8px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  color: var(--color-text-muted);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.segment input:checked + span {
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 25%);
+}
+
+.segment input:focus-visible + span {
+  outline: 3px solid var(--color-secondary);
+  outline-offset: 1px;
+}
+
+.report-textarea {
+  width: 100%;
+  padding: 12px 14px;
+  min-height: 112px;
+  resize: vertical;
+}
+
+/* Detail: photos and closing your own sighting. */
+.detail-photos {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+}
+
+.detail-photos img {
+  height: 140px;
+  width: auto;
+  display: block;
+  border-radius: 12px;
+}
+
+.detail-close-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.detail-close-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (min-width: 600px) {
+  .report-backdrop {
+    align-items: center;
+    background: rgb(0 0 0 / 50%);
+  }
+
+  .report-page {
+    height: auto;
+    max-height: calc(100% - 32px);
+    overflow: hidden;
+    border-radius: var(--radius-card);
+    box-shadow: 0 2px 12px rgb(0 0 0 / 30%);
+  }
+}
+
+/* Comment thread (brief 03) and composer. */
+.comments {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 12px;
+  padding-bottom: 12px;
+  border-top: 1px solid var(--color-border);
+}
+
+.comments-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.comments-title {
+  font-size: 16px;
+}
+
+.comments-count {
+  color: var(--color-text-muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.comments-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.comment-list,
+.comment-replies {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.comment-replies {
+  margin: 8px 0 0 18px;
+  padding-left: 12px;
+  gap: 8px;
+  border-left: 3px solid var(--color-border-strong);
+}
+
+.comment {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.comment-avatar {
+  margin-top: 2px;
+}
+
+.comment-card {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 12px 4px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-bg);
+}
+
+.comment-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+}
+
+.comment-author {
+  font-size: 14px;
+}
+
+.comment-time {
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.comment-body {
+  font-size: 15px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.comment-deleted .comment-body {
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+
+.comment-actions {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.comment-action {
+  min-width: var(--tap-size);
+  min-height: var(--tap-size);
+  padding: 0 12px 0 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-secondary);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.comment-action:focus-visible,
+.reply-chip:focus-visible {
+  outline: 3px solid var(--color-secondary);
+  outline-offset: -3px;
+}
+
+.comment-confirm {
+  padding-bottom: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.comment-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Sticks to the bottom edge of the scrolling detail, so it stays reachable above the keyboard. */
+.composer {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin: 0 -16px;
+  padding: 10px 16px calc(8px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+}
+
+.composer-invite {
+  align-items: stretch;
+  gap: 8px;
+  color: var(--color-text);
+}
+
+.composer-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.composer-input {
+  flex: 1;
+  min-width: 0;
+  max-height: 120px;
+  padding-top: 12px;
+  padding-bottom: 12px;
+  resize: none;
+  field-sizing: content;
+}
+
+.composer-send {
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: var(--color-primary-strong);
+  color: var(--color-on-primary);
+}
+
+.composer-send:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.composer-foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.composer-count {
+  margin-left: auto;
+}
+
+.reply-chip {
+  align-self: flex-start;
+  min-height: var(--tap-size);
+  max-width: 100%;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}

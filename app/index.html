@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="description" content="Reportá animales perdidos en tu barrio y ayudá a que vuelvan a casa." />
+    <title>AlertaAnimal</title>
+    <script>
+      // Apply the saved theme before the first paint to avoid a light flash at night.
+      // Only light and dark exist, light by default; mirrors readTheme() in src/theme/theme.ts.
+      try {
+        var dark = localStorage.getItem('alertaanimal.theme') === 'dark'
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+        if (dark) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#14171a')
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

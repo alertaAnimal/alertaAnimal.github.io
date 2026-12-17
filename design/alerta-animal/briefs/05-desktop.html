@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>05 Desktop</title>
+<link rel="stylesheet" href="base.css">
+<style>
+.desk { width: 1280px; height: 800px; display: flex; flex-direction: column; background: #fffaf5; }
+.main { flex: 1; display: flex; }
+.side { width: 400px; background: #ffffff; border-right: 1px solid #f0e6dc; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.map { flex: 1; background: #e9f0e4; position: relative; overflow: hidden; }
+.street-h { position: absolute; left: 0; width: 880px; height: 16px; background: #ffffff; }
+.street-v { position: absolute; top: 0; width: 16px; height: 740px; background: #ffffff; }
+.pin { position: absolute; width: 38px; height: 38px; border-radius: 19px; border: 3px solid #ffffff; color: #ffffff; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+.pin-lost { background: #e8590c; }
+.pin-seen { background: #0b7285; }
+.popup { position: absolute; left: 330px; top: 170px; width: 240px; background: #ffffff; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 6px; border: 1px solid #dee2e6; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+</style></head>
+<body>
+<div class="desk">
+  <div class="topbar"><div class="brand">Alerta<span>Animal</span></div><div class="row"><div class="btn btn-primary" style="height:42px">+ Reportar avistamiento</div><div class="avatar">LU</div></div></div>
+  <div class="main">
+    <div class="side">
+      <div class="input">Buscar dirección o barrio…</div>
+      <div class="chips"><div class="chip on">Todos</div><div class="chip">Perros</div><div class="chip">Gatos</div><div class="chip">24 h</div></div>
+      <div class="card"><div class="thumb"></div><div style="display:flex;flex-direction:column;gap:4px;flex:1"><div class="strong">Perro marrón con collar rojo</div><div class="row"><div class="tag tag-lost">Perdido</div><div class="meta">hace 8 min</div></div></div></div>
+      <div class="card"><div class="thumb b"></div><div style="display:flex;flex-direction:column;gap:4px;flex:1"><div class="strong">Gata gris, asustada</div><div class="row"><div class="tag tag-seen">Avistado</div><div class="meta">hace 30 min</div></div></div></div>
+      <div class="card"><div class="thumb c"></div><div style="display:flex;flex-direction:column;gap:4px;flex:1"><div class="strong">Cachorro negro</div><div class="row"><div class="tag tag-ok">Rescatado</div><div class="meta">hace 2 h</div></div></div></div>
+    </div>
+    <div class="map">
+      <div class="street-h" style="top:120px"></div><div class="street-h" style="top:380px"></div><div class="street-h" style="top:600px"></div>
+      <div class="street-v" style="left:150px"></div><div class="street-v" style="left:460px"></div><div class="street-v" style="left:720px"></div>
+      <div class="pin pin-lost" style="left:420px;top:280px">P</div>
+      <div class="pin pin-seen" style="left:600px;top:450px">G</div>
+      <div class="pin pin-lost" style="left:200px;top:500px">P</div>
+      <div class="popup"><div class="strong">Perro marrón con collar rojo</div><div class="meta">Av. Mitre 1200 · 4 comentarios</div><div class="btn btn-secondary" style="height:38px">Ver hilo</div></div>
+    </div>
+  </div>
+</div>
+</body></html>

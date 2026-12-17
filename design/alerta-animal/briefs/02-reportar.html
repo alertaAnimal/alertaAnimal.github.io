@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>02 Reportar</title>
+<link rel="stylesheet" href="base.css">
+<style>
+.body { flex: 1; display: flex; flex-direction: column; gap: 4px; overflow: hidden; }
+.loc-card { background: #ffffff; border: 1px solid #f0e6dc; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; }
+.mini-map { height: 110px; background: #e9f0e4; position: relative; }
+.mini-pin { position: absolute; left: 165px; top: 30px; width: 32px; height: 32px; border-radius: 16px; background: #e8590c; border: 3px solid #ffffff; }
+.loc-row { padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; }
+.seg { display: flex; background: #f1f3f5; border-radius: 12px; padding: 4px; gap: 4px; }
+.seg div { flex: 1; height: 40px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: #697586; }
+.seg .on { background: #ffffff; color: #1f2933; }
+.photos { display: flex; gap: 10px; }
+.photo { width: 80px; height: 80px; border-radius: 12px; background: #ffd8a8; }
+.add { width: 80px; height: 80px; border-radius: 12px; border: 2px dashed #e8590c; color: #e8590c; font-size: 12px; font-weight: 700; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: #fff4e6; }
+.add.gal { border-color: #0b7285; color: #0b7285; background: #e3fafc; }
+.footer { padding: 12px 16px 24px; background: #ffffff; border-top: 1px solid #f0e6dc; }
+</style></head>
+<body>
+<div class="screen">
+  <div class="topbar"><div class="icon-btn">←</div><div class="title">Nuevo avistamiento</div><div style="width:40px"></div></div>
+  <div class="body">
+    <div class="section">
+      <div class="label">¿Dónde lo viste?</div>
+      <div class="loc-card">
+        <div class="mini-map"><div class="mini-pin"></div></div>
+        <div class="loc-row"><div><div class="strong">Usando tu ubicación</div><div class="meta">Av. Mitre 1200, Avellaneda · ±15 m</div></div><div class="tag tag-seen">GPS</div></div>
+      </div>
+      <div class="input">o escribí una dirección…</div>
+    </div>
+    <div class="section">
+      <div class="label">Fotos</div>
+      <div class="photos"><div class="photo"></div><div class="add">Cámara</div><div class="add gal">Galería</div></div>
+    </div>
+    <div class="section">
+      <div class="label">Estado</div>
+      <div class="seg"><div class="on">Perdido / suelto</div><div>Herido</div><div>Lo tengo yo</div></div>
+    </div>
+    <div class="section">
+      <div class="label">Descripción</div>
+      <div class="input textarea">Perro mediano, marrón, collar rojo. Va hacia la estación…</div>
+    </div>
+  </div>
+  <div class="footer"><div class="btn btn-primary">Publicar en el mapa</div></div>
+</div>
+</body></html>
