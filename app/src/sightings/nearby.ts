@@ -12,6 +12,17 @@ export const NEARBY_LOAD_RADIUS_M = NEARBY_RADIUS_M + NEARBY_REFRESH_M
 
 const METERS_PER_DEGREE = 111_195
 
+/**
+ * The area is requested around the user position rounded to this grid (degrees in both axes, ~556 m of latitude),
+ * so the server never sees the exact position; distance filtering and sorting stay on the device (see nearbyRows).
+ */
+export const NEARBY_GRID_STEP_DEG = 0.005
+/**
+ * How far the rounded point can be from the real one: half a step in each axis, at most. The query area is
+ * enlarged by this much so no sighting within NEARBY_RADIUS_M of the real position is left out.
+ */
+export const NEARBY_GRID_MARGIN_M = (NEARBY_GRID_STEP_DEG / 2) * Math.SQRT2 * METERS_PER_DEGREE
+
 /** The smallest box that holds the circle of `radius` meters around `center`. */
 export function bboxAround(center: LatLng, radius: number): Bbox {
   const dLat = radius / METERS_PER_DEGREE
@@ -23,6 +34,20 @@ export function bboxAround(center: LatLng, radius: number): Bbox {
     maxLng: Math.min(180, center.lng + dLng),
     maxLat: Math.min(90, center.lat + dLat),
   }
+}
+
+/** The point rounded to the nearest NEARBY_GRID_STEP_DEG grid point. */
+export function snapToGrid(point: LatLng): LatLng {
+  const snap = (value: number) => Math.round(value / NEARBY_GRID_STEP_DEG) * NEARBY_GRID_STEP_DEG
+  return { lat: snap(point.lat), lng: snap(point.lng) }
+}
+
+/**
+ * The box asked of the server for a user at `position`: the load radius around the rounded position, plus the
+ * rounding margin. Every position of one grid cell gives the same box.
+ */
+export function nearbyQueryBox(position: LatLng): Bbox {
+  return bboxAround(snapToGrid(position), NEARBY_LOAD_RADIUS_M + NEARBY_GRID_MARGIN_M)
 }
 
 /** The sightings within `radius` of the user, nearest first. */

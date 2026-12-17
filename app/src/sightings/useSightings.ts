@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { expandBbox } from './geo'
-import { NEARBY_LOAD_RADIUS_M, bboxAround, movedMeaningfully } from './nearby'
+import { movedMeaningfully, nearbyQueryBox } from './nearby'
 import type { Bbox, ConnectionStatus, LatLng, Sighting, SightingsSource } from './source'
 import { applyDelete, applyLoad, applyUpsert, type SightingsState } from './store'
 
@@ -99,7 +99,7 @@ export function useSightings(source: SightingsSource | null, position: LatLng | 
     const last = anchor.current
     if (last && last.source === source && !movedMeaningfully(last.point, point)) return
     anchor.current = { point, source }
-    loaders.current.nearby.area = bboxAround(point, NEARBY_LOAD_RADIUS_M)
+    loaders.current.nearby.area = nearbyQueryBox(point)
     void load('nearby')
   }, [lat, lng, source, load])
 
