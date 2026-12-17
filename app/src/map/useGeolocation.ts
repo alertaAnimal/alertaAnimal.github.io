@@ -6,7 +6,10 @@ const UNAVAILABLE = 'No pudimos obtener tu ubicación. Probá de nuevo en un lug
 const UNSUPPORTED = 'Tu navegador no permite obtener la ubicación.'
 const PERMISSION_DENIED = 1
 
-/** User position, watched only after locate() and only while the page is visible (saves battery). */
+/**
+ * User position, watched only after locate() — or on its own when the browser already granted the permission —
+ * and only while the page is visible (saves battery). The permission is read from the browser each time and never stored.
+ */
 export function useGeolocation() {
   const [enabled, setEnabled] = useState(false)
   const [position, setPosition] = useState<UserPosition | null>(null)
@@ -16,6 +19,41 @@ export function useGeolocation() {
     if (!('geolocation' in navigator)) return setMessage(UNSUPPORTED)
     setMessage(null)
     setEnabled(true)
+  }, [])
+
+  // A permission that is already granted starts the location without a tap; follow it if it changes. Where the
+  // Permissions API is missing or fails (some Safari versions), nothing happens and the button keeps working.
+  useEffect(() => {
+    if (!('geolocation' in navigator) || !navigator.permissions) return
+    let cancelled = false
+    let status: PermissionStatus | null = null
+    const apply = () => {
+      if (!status) return
+      if (status.state === 'granted') {
+        setMessage(null)
+        setEnabled(true)
+      } else if (status.state === 'denied') {
+        setEnabled(false)
+        setMessage(DENIED)
+      }
+    }
+    try {
+      navigator.permissions
+        .query({ name: 'geolocation' })
+        .then((result) => {
+          if (cancelled) return
+          status = result
+          status.addEventListener('change', apply)
+          if (status.state === 'granted') apply()
+        })
+        .catch(() => {})
+    } catch {
+      // The query itself threw: same as not having the API.
+    }
+    return () => {
+      cancelled = true
+      status?.removeEventListener('change', apply)
+    }
   }, [])
 
   useEffect(() => {

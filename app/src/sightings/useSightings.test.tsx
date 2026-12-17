@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { inBbox } from './geo'
-import { NEARBY_LOAD_RADIUS_M } from './nearby'
+import { NEARBY_GRID_MARGIN_M, NEARBY_GRID_STEP_DEG, NEARBY_LOAD_RADIUS_M, nearbyQueryBox } from './nearby'
 import type { LatLng } from './source'
 import { DEBOUNCE_MS, MAX_ROWS, useSightings } from './useSightings'
 import { FakeSightingsSource, makeSighting } from './testing'
@@ -193,7 +193,32 @@ describe('useSightings', () => {
       expect(limit).toBe(MAX_ROWS)
       expect(inBbox(USER, bbox)).toBe(true)
       expect(inBbox(north(NEARBY_LOAD_RADIUS_M - 20), bbox)).toBe(true)
-      expect(inBbox(north(NEARBY_LOAD_RADIUS_M + 200), bbox)).toBe(false)
+      expect(inBbox(north(NEARBY_LOAD_RADIUS_M + NEARBY_GRID_MARGIN_M + 200), bbox)).toBe(false)
+    })
+
+    it('sends a box centered on the ~500 m grid, not on the exact position, and still holds everything within 2 km of the user', async () => {
+      const user = { lat: -34.6049, lng: -58.3801 } // at the edge of its grid cell
+      renderHook(() => useSightings(source, user))
+      await act(async () => {})
+      const { bbox } = source.fetches[0]
+      const centerLat = (bbox.minLat + bbox.maxLat) / 2
+      const centerLng = (bbox.minLng + bbox.maxLng) / 2
+      expect(centerLat / NEARBY_GRID_STEP_DEG).toBeCloseTo(Math.round(centerLat / NEARBY_GRID_STEP_DEG), 6)
+      expect(centerLng / NEARBY_GRID_STEP_DEG).toBeCloseTo(Math.round(centerLng / NEARBY_GRID_STEP_DEG), 6)
+      expect(Math.abs(centerLat - user.lat)).toBeGreaterThan(1e-5)
+      const lngPerM = M / Math.cos((user.lat * Math.PI) / 180)
+      for (const meters of [2000, -2000]) {
+        expect(inBbox({ lat: user.lat + meters * M, lng: user.lng }, bbox)).toBe(true)
+        expect(inBbox({ lat: user.lat, lng: user.lng + meters * lngPerM }, bbox)).toBe(true)
+      }
+    })
+
+    it('sends the same box for any position of the same cell', async () => {
+      const first = { lat: -34.6049, lng: -58.3801 }
+      const second = { lat: -34.6051, lng: -58.3799 } // ~25 m away, same cell
+      renderHook(() => useSightings(source, first))
+      await act(async () => {})
+      expect(source.fetches[0].bbox).toEqual(nearbyQueryBox(second))
     })
 
     it('puts what it loads in the same store, next to the visible-area rows', async () => {

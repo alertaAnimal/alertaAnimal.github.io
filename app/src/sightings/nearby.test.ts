@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { distanceMeters, inBbox } from './geo'
-import { NEARBY_LOAD_RADIUS_M, NEARBY_RADIUS_M, NEARBY_REFRESH_M, bboxAround, movedMeaningfully, nearbyRows } from './nearby'
+import {
+  NEARBY_GRID_MARGIN_M,
+  NEARBY_GRID_STEP_DEG,
+  NEARBY_LOAD_RADIUS_M,
+  NEARBY_RADIUS_M,
+  NEARBY_REFRESH_M,
+  bboxAround,
+  movedMeaningfully,
+  nearbyQueryBox,
+  nearbyRows,
+  snapToGrid,
+} from './nearby'
 import { makeSighting } from './testing'
 
 const USER = { lat: -34.6037, lng: -58.3816 }
@@ -75,5 +86,90 @@ describe('movedMeaningfully', () => {
   it('is false below 500 m and true from 500 m', () => {
     expect(movedMeaningfully(USER, north(480))).toBe(false)
     expect(movedMeaningfully(USER, north(520))).toBe(true)
+  })
+})
+
+describe('snapToGrid', () => {
+  const step = NEARBY_GRID_STEP_DEG
+
+  it('is a 0.005° (~500 m) grid', () => {
+    expect(step).toBe(0.005)
+  })
+
+  it('moves a point to the nearest grid point, in both axes', () => {
+    const snapped = snapToGrid({ lat: -34.6037, lng: -58.3816 })
+    expect(snapped.lat).toBeCloseTo(-34.605, 9)
+    expect(snapped.lng).toBeCloseTo(-58.38, 9)
+  })
+
+  it('rounds at the half step: just below stays, just above goes to the next point', () => {
+    expect(snapToGrid({ lat: 0.0024, lng: 0 }).lat).toBeCloseTo(0, 9)
+    expect(snapToGrid({ lat: 0.0026, lng: 0 }).lat).toBeCloseTo(step, 9)
+    expect(snapToGrid({ lat: -0.0024, lng: 0 }).lat).toBeCloseTo(0, 9)
+    expect(snapToGrid({ lat: -0.0026, lng: 0 }).lat).toBeCloseTo(-step, 9)
+  })
+
+  it('gives the same point for every position in a cell, so the exact position is not recoverable', () => {
+    expect(snapToGrid({ lat: -34.6049, lng: -58.3801 })).toEqual(snapToGrid({ lat: -34.6051, lng: -58.3799 }))
+  })
+
+  it('moves a point by at most half a step per axis', () => {
+    for (const lat of [-89.9991, -34.6037, -0.0011, 0, 0.0025, 12.3456, 89.9991]) {
+      const snapped = snapToGrid({ lat, lng: lat * 2 })
+      expect(Math.abs(snapped.lat - lat)).toBeLessThanOrEqual(step / 2 + 1e-9)
+      expect(Math.abs(snapped.lng - lat * 2)).toBeLessThanOrEqual(step / 2 + 1e-9)
+    }
+  })
+})
+
+describe('nearbyQueryBox', () => {
+  const half = NEARBY_GRID_STEP_DEG / 2 - 1e-6
+  const corners = [
+    [half, half],
+    [-half, half],
+    [half, -half],
+    [-half, -half],
+  ]
+  const metersPerLngDegree = (lat: number) => Math.cos((lat * Math.PI) / 180) / M
+
+  it('is the same box for every position inside one grid cell', () => {
+    const base = snapToGrid({ lat: -34.605, lng: -58.38 })
+    const box = nearbyQueryBox(base)
+    for (const [dLat, dLng] of [...corners, [0, 0]]) {
+      expect(nearbyQueryBox({ lat: base.lat + dLat, lng: base.lng + dLng })).toEqual(box)
+    }
+  })
+
+  it('holds the whole 2.5 km area around the user from any spot of the cell, at any latitude', () => {
+    for (const lat of [0, -34.6, 45, 60, -54.8]) {
+      const cell = snapToGrid({ lat, lng: -58.38 })
+      for (const [dLat, dLng] of corners) {
+        const user = { lat: cell.lat + dLat, lng: cell.lng + dLng }
+        const box = nearbyQueryBox(user)
+        for (const bearing of [0, 45, 90, 135, 180, 225, 270, 315]) {
+          const rad = (bearing * Math.PI) / 180
+          const point = {
+            lat: user.lat + Math.cos(rad) * 2495 * M,
+            lng: user.lng + (Math.sin(rad) * 2495) / metersPerLngDegree(user.lat),
+          }
+          expect(inBbox(point, box)).toBe(true)
+        }
+      }
+    }
+  })
+
+  it('is only enlarged by the rounding margin, not by more', () => {
+    expect(NEARBY_GRID_MARGIN_M).toBeGreaterThan(NEARBY_GRID_STEP_DEG / 2 / M)
+    expect(NEARBY_GRID_MARGIN_M).toBeLessThan(NEARBY_GRID_STEP_DEG / M)
+    const cell = snapToGrid({ lat: -34.605, lng: -58.38 })
+    const box = nearbyQueryBox(cell)
+    expect(distanceMeters(cell, { lat: box.maxLat, lng: cell.lng })).toBeCloseTo(NEARBY_LOAD_RADIUS_M + NEARBY_GRID_MARGIN_M, -1)
+  })
+
+  it('stays inside valid coordinates near the poles and the date line', () => {
+    const box = nearbyQueryBox({ lat: 89.999, lng: 179.999 })
+    expect(box.maxLat).toBeLessThanOrEqual(90)
+    expect(box.maxLng).toBeLessThanOrEqual(180)
+    expect(box.minLng).toBeLessThan(box.maxLng)
   })
 })

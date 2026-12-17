@@ -6,7 +6,23 @@ import { vi } from 'vitest'
 type Ok = (p: { coords: { latitude: number; longitude: number; accuracy: number } }) => void
 type Fail = (e: { code: number }) => void
 
-export function stubGeolocation() {
+/** A fake Permissions API: query() resolves to a PermissionStatus-like target; set() changes the state and fires 'change'. */
+export function fakePermissions(state: PermissionState) {
+  const status = Object.assign(new EventTarget(), { state })
+  const permissions = { query: vi.fn(() => Promise.resolve(status)) }
+  return {
+    permissions,
+    status,
+    set: (next: PermissionState) =>
+      act(() => {
+        status.state = next
+        status.dispatchEvent(new Event('change'))
+      }),
+  }
+}
+
+/** `permissions` is what navigator.permissions is (left out: the browser has no Permissions API). */
+export function stubGeolocation(permissions?: unknown) {
   let ok: Ok = () => {}
   let fail: Fail = () => {}
   const geolocation = {
@@ -17,7 +33,7 @@ export function stubGeolocation() {
     }),
     clearWatch: vi.fn(),
   }
-  vi.stubGlobal('navigator', { geolocation })
+  vi.stubGlobal('navigator', permissions === undefined ? { geolocation } : { geolocation, permissions })
   return {
     geolocation,
     fix: (latitude: number, longitude: number) => act(() => ok({ coords: { latitude, longitude, accuracy: 20 } })),

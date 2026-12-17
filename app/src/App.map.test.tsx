@@ -5,7 +5,7 @@ import App from './App'
 import { HOUR } from './sightings/filters'
 import { FakeSightingsSource, makeSighting } from './sightings/testing'
 import { lastMap } from './test/fakeMaplibre'
-import { START, locateAt, stubGeolocation } from './test/geolocation'
+import { START, fakePermissions, locateAt, stubGeolocation } from './test/geolocation'
 
 beforeEach(() => {
   localStorage.clear()
@@ -389,6 +389,49 @@ describe('geolocation', () => {
     await user.click(screen.getByRole('button', { name: 'Mi ubicación' }))
     geo.deny()
     expect(screen.getAllByText(/Activá el permiso de ubicación/).length).toBeGreaterThan(0)
+  })
+})
+
+describe('location permission already granted in the browser', () => {
+  const PROMPT = 'Activá tu ubicación para ver los avistamientos cerca tuyo'
+
+  function renderAutomatic(state: PermissionState) {
+    const perms = fakePermissions(state)
+    const geo = stubGeolocation(perms.permissions)
+    const source = new FakeSightingsSource()
+    source.rows = [makeSighting()]
+    render(<App source={source} />)
+    act(() => {
+      lastMap().emit('style.load')
+      lastMap().emit('moveend')
+      source.setStatus('connected')
+    })
+    return { geo, perms }
+  }
+
+  it('shows the user dot and "Cerca tuyo" without any tap, and does not move the map', async () => {
+    const { geo } = renderAutomatic('granted')
+    await waitFor(() => expect(geo.geolocation.watchPosition).toHaveBeenCalledTimes(1))
+    geo.fix(START.lat, START.lng)
+    expect(await screen.findByRole('button', { name: /Perro marrón/ })).toBeInTheDocument()
+    expect(screen.queryByText(PROMPT)).not.toBeInTheDocument()
+    expect((lastMap().getSource('user')!.data as { features: unknown[] }).features).toHaveLength(1)
+    expect(lastMap().flyTo).not.toHaveBeenCalled()
+  })
+
+  it.each(['prompt', 'denied'] as const)('keeps the "Activar ubicación" button when it is %s', async (state) => {
+    const { geo } = renderAutomatic(state)
+    await act(async () => {})
+    expect(geo.geolocation.watchPosition).not.toHaveBeenCalled()
+    expect(screen.getByText(PROMPT)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Activar ubicación' })).toBeInTheDocument()
+  })
+
+  it('starts by itself when the permission is granted while the page is open', async () => {
+    const { geo, perms } = renderAutomatic('prompt')
+    await act(async () => {})
+    perms.set('granted')
+    expect(geo.geolocation.watchPosition).toHaveBeenCalledTimes(1)
   })
 })
 
