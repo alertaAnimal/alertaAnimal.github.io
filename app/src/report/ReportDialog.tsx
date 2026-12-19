@@ -6,8 +6,10 @@ import { LocationSection, type ReportLocation } from './LocationSection'
 import { PhotoPicker } from './PhotoPicker'
 import { runPublish, startPublish, type PublishState } from './publish'
 import type { ReportServices } from './services'
+import { findSimilarOwn, type SimilarSighting } from './similar'
+import { SimilarReports } from './SimilarReports'
 import { usePhotoDrafts } from './usePhotoDrafts'
-import { DESCRIPTION_MAX, validateReport, type ReportErrors } from './validation'
+import { DESCRIPTION_MAX, validateReport, type ReportData, type ReportErrors } from './validation'
 
 type Props = {
   services: ReportServices
@@ -15,13 +17,13 @@ type Props = {
   fallbackCenter: LatLng
   /** The user leaves without publishing. */
   onClose: () => void
-  /** The sighting exists now (it can already be shown on the map); called once. */
+  /** The map must know this sighting: it was just created (called once), or it is an existing one the user chose to open. */
   onCreated: (sighting: Sighting) => void
-  /** The flow is over (published, with or without every photo). */
+  /** The flow is over: published (with or without every photo), or the user chose to open an existing report instead. */
   onDone: (sighting: Sighting) => void
 }
 
-type Phase = 'form' | 'publishing' | 'retry'
+type Phase = 'form' | 'publishing' | 'retry' | 'similar'
 
 const FOCUSABLE = 'input:not(:disabled), textarea:not(:disabled), button:not(:disabled)'
 const CREATE_FAILED = 'No pudimos publicar el reporte. Revisá tu conexión e intentá de nuevo. Tu descripción y tus fotos siguen acá.'
@@ -73,10 +75,18 @@ export function ReportDialog({ services, theme, fallbackCenter, onClose, onCreat
   const [phase, setPhase] = useState<Phase>('form')
   const [failedPhotos, setFailedPhotos] = useState(0)
   const [hasSighting, setHasSighting] = useState(false)
+  const [similar, setSimilar] = useState<{ items: SimilarSighting[]; at: number }>({ items: [], at: 0 })
+  // Ids of the similar reports the user said are another animal.
+  const [otherAnimal, setOtherAnimal] = useState<string[]>([])
+  const [discarding, setDiscarding] = useState(false)
   const photos = usePhotoDrafts(services.encodePhoto)
 
   const draft = useRef<PublishState | null>(null)
   const created = useRef(false)
+  // What the form held when the similar-reports question came up, and whether the user already answered it.
+  const asked = useRef<ReportData | null>(null)
+  const similarAnswered = useRef(false)
+  const keepEditing = useRef<HTMLButtonElement>(null)
   const dialogRef = useRef<HTMLDivElement>(null)
   const titleId = useId()
   const publishing = phase === 'publishing'
@@ -90,9 +100,26 @@ export function ReportDialog({ services, theme, fallbackCenter, onClose, onCreat
     return () => opener?.focus()
   }, [])
 
+  // Typed text or photos would be lost by leaving.
+  const hasWork = description.trim() !== '' || photos.items.length > 0
+
+  // The question replaces the form: start on its safe answer.
+  useEffect(() => {
+    if (discarding) keepEditing.current?.focus()
+  }, [discarding])
+
+  // Back to the form from a panel that replaced it; the panel's button unmounts, so the focus goes to the dialog.
+  const backToForm = () => {
+    setDiscarding(false)
+    setPhase('form')
+    dialogRef.current?.focus()
+  }
+
   const leave = () => {
     if (publishing) return
+    if (discarding || phase === 'similar') return backToForm()
     if (phase === 'retry' && draft.current?.sighting) onDone(draft.current.sighting)
+    else if (hasWork) setDiscarding(true)
     else onClose()
   }
 
@@ -145,7 +172,40 @@ export function ReportDialog({ services, theme, fallbackCenter, onClose, onCreat
     setErrors(result.ok ? {} : result.errors)
     if (!result.ok) return setProblem(null)
     if (photos.busy) return setProblem(PHOTOS_BUSY)
-    void publishNow(startPublish(result.data, photos.ready, draft.current ?? undefined))
+    void checkThenPublish(result.data)
+  }
+
+  // Before publishing: does one of the user's own open reports look like this one? It only asks; it never blocks
+  // (a failed or slow lookup counts as "none", see findSimilarOwn).
+  const checkThenPublish = async (data: ReportData) => {
+    if (!similarAnswered.current) {
+      setPhase('publishing')
+      setProblem(null)
+      const at = Date.now()
+      const found = await findSimilarOwn(services.similar, data, at)
+      if (found.length > 0) {
+        asked.current = data
+        setSimilar({ items: found, at })
+        setOtherAnimal([])
+        return setPhase('similar')
+      }
+    }
+    void publishNow(startPublish(data, photos.ready, draft.current ?? undefined))
+  }
+
+  const confirmOtherAnimal = (id: string) => {
+    const answered = [...otherAnimal, id]
+    setOtherAnimal(answered)
+    if (asked.current && similar.items.every(({ sighting }) => answered.includes(sighting.id))) {
+      similarAnswered.current = true
+      void publishNow(startPublish(asked.current, photos.ready, draft.current ?? undefined))
+    }
+  }
+
+  // The same animal: nothing is published and the draft is discarded; the app opens the existing report.
+  const openExisting = (sighting: Sighting) => {
+    onCreated(sighting)
+    onDone(sighting)
   }
 
   return (
@@ -159,6 +219,39 @@ export function ReportDialog({ services, theme, fallbackCenter, onClose, onCreat
             Nuevo avistamiento
           </h2>
         </header>
+
+        {phase === 'similar' && (
+          <div className="report-body">
+            <SimilarReports
+              items={similar.items}
+              answered={otherAnimal}
+              now={similar.at}
+              listPhotos={services.actions.listPhotos}
+              onOther={confirmOtherAnimal}
+              onSame={openExisting}
+              onBack={backToForm}
+            />
+          </div>
+        )}
+
+        {discarding && (
+          <div className="report-body">
+            <section className="report-retry" role="alertdialog" aria-labelledby="report-discard-title" aria-describedby="report-discard-text">
+              <h3 id="report-discard-title" className="report-label">
+                ¿Descartar el reporte?
+              </h3>
+              <p id="report-discard-text">Si salís ahora se pierden lo que escribiste y las fotos que agregaste.</p>
+              <div className="report-retry-actions">
+                <button ref={keepEditing} type="button" className="btn btn-primary" onClick={backToForm}>
+                  Seguir editando
+                </button>
+                <button type="button" className="btn btn-outline" onClick={onClose}>
+                  Descartar
+                </button>
+              </div>
+            </section>
+          </div>
+        )}
 
         {showRetry && (
           <div className="report-body">
@@ -182,7 +275,7 @@ export function ReportDialog({ services, theme, fallbackCenter, onClose, onCreat
         )}
 
         {/* Kept mounted while the retry panel shows, so a retry does not restart the GPS and the map. */}
-        <form className="report-form" onSubmit={submit} noValidate hidden={showRetry}>
+        <form className="report-form" onSubmit={submit} noValidate hidden={showRetry || discarding || phase === 'similar'}>
           <div className="report-body">
             <LocationSection search={services.addressSearch} theme={theme} fallbackCenter={fallbackCenter} location={location} onLocation={setLocation} />
             {errors.location && (

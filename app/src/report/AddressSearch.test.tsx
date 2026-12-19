@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AddressSearch, ADDRESS_DEBOUNCE_MS } from './AddressSearch'
@@ -81,5 +81,46 @@ describe('AddressSearch', () => {
     resolvers[0]([{ label: 'VIEJA 100', lat: -35, lng: -59 }])
     expect(await screen.findByRole('button', { name: 'NUEVA 1000' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'VIEJA 100' })).not.toBeInTheDocument()
+  })
+})
+
+describe('AddressSearch ordering by proximity (B7)', () => {
+  const rosario = { label: 'AV MITRE 1200, Rosario, Santa Fe', lat: -32.95, lng: -60.65 }
+  const avellaneda = { label: 'AV MITRE 1200, Avellaneda, Buenos Aires', lat: -34.66, lng: -58.36 }
+  const sanMartin = { label: 'AV MITRE 1200, San Martín, Buenos Aires', lat: -34.58, lng: -58.54 }
+  const buttons = () => within(screen.getByRole('list', { name: 'Direcciones sugeridas' })).getAllByRole('button').map((b) => b.textContent)
+
+  async function search(near: { lat: number; lng: number } | null, suggestions = [rosario, avellaneda, sanMartin]) {
+    const services = makeServices()
+    services.suggestions = suggestions
+    const view = render(<AddressSearch search={services.addressSearch} onPick={vi.fn()} near={near} />)
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    await user.type(screen.getByLabelText('Buscar una dirección'), 'Av Mitre 1200')
+    vi.advanceTimersByTime(ADDRESS_DEBOUNCE_MS)
+    await screen.findByRole('list', { name: 'Direcciones sugeridas' })
+    return { services, view }
+  }
+
+  it('lists the nearest suggestion to the given center first, keeping every result', async () => {
+    await search({ lat: -34.6, lng: -58.45 })
+    expect(buttons()).toEqual([sanMartin.label, avellaneda.label, rosario.label])
+  })
+
+  it('keeps the order of the service when there is no center', async () => {
+    await search(null)
+    expect(buttons()).toEqual([rosario.label, avellaneda.label, sanMartin.label])
+  })
+
+  it('reorders without searching again when the center changes', async () => {
+    const { services, view } = await search({ lat: -34.6, lng: -58.45 })
+    view.rerender(<AddressSearch search={services.addressSearch} onPick={vi.fn()} near={{ lat: -32.9, lng: -60.7 }} />)
+    expect(buttons()).toEqual([rosario.label, sanMartin.label, avellaneda.label])
+    expect(services.suggest).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the service order between equally distant suggestions', async () => {
+    const twin = { ...avellaneda, label: 'GEMELA' }
+    await search({ lat: -34.66, lng: -58.36 }, [twin, avellaneda])
+    expect(buttons()).toEqual(['GEMELA', avellaneda.label])
   })
 })

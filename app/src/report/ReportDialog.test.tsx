@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MAX_PHOTOS, type PhotoResult } from './photos'
 import { ReportDialog } from './ReportDialog'
 import { FakeMap } from '../test/fakeMaplibre'
+import { makeSighting } from '../sightings/testing'
+import { SIMILAR_LOOKUP_TIMEOUT_MS } from './similar'
 import { makeServices, okPhoto, stubGps } from './testing'
 
 const fallback = { lat: -34.6037, lng: -58.3816 }
@@ -401,5 +403,226 @@ describe('closing', () => {
   it('moves the focus into the dialog on open', async () => {
     await open()
     expect(screen.getByRole('dialog')).toContainElement(document.activeElement as HTMLElement)
+  })
+})
+
+describe('own similar reports (T12)', () => {
+  const HOUR = 3_600_000
+  const own = (over: Parameters<typeof makeSighting>[0] = {}) =>
+    makeSighting({ author_id: 'user-1', species: 'dog', lat: -34.6035, lng: -58.3815, created_at: new Date(Date.now() - 2 * HOUR).toISOString(), ...over })
+
+  async function fill(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(species('Perro'))
+    await describe_(user)
+  }
+
+  it('asks the lookup for own open sightings of the same species in the last 24 h within 300 m of the point', async () => {
+    const { services, user, onDone } = await open()
+    await fill(user)
+    const before = Date.now()
+    await user.click(publish())
+    await waitFor(() => expect(onDone).toHaveBeenCalled())
+    expect(services.similarCalls).toHaveLength(1)
+    const [query] = services.similarCalls
+    expect(query).toMatchObject({ species: 'dog', lat: -34.60371, lng: -58.38162, radiusM: 300 })
+    expect(Math.abs(Date.parse(query.since) - (before - 24 * HOUR))).toBeLessThan(5_000)
+  })
+
+  it('shows each similar report with photo, status, age and distance and publishes nothing yet', async () => {
+    const { services, user, onCreated, onDone } = await open()
+    const similar = own({ status: 'injured' })
+    services.similarRows = [similar]
+    services.actions.photos.set(similar.id, [{ id: 'p1', url: 'https://files.test/foto.webp', position: 0 }])
+    await fill(user)
+    await user.click(publish())
+
+    const panel = await screen.findByRole('region', { name: 'Ya tenés reportes parecidos' })
+    expect(panel).toHaveTextContent('Herido')
+    expect(panel).toHaveTextContent('hace 2 h')
+    expect(panel).toHaveTextContent('a 30 m')
+    expect(await within(panel).findByRole('img')).toHaveAttribute('src', 'https://files.test/foto.webp')
+    expect(services.actions.created).toEqual([])
+    expect(onCreated).not.toHaveBeenCalled()
+    expect(onDone).not.toHaveBeenCalled()
+  })
+
+  it('publishes once every similar report is confirmed as "Es otro animal"', async () => {
+    const { services, user, onDone } = await open()
+    services.similarRows = [own({ status: 'lost' }), own({ status: 'injured', lat: -34.6045 })]
+    await fill(user)
+    await user.click(publish())
+    await screen.findByRole('region', { name: 'Ya tenés reportes parecidos' })
+
+    await user.click(screen.getAllByRole('button', { name: 'Es otro animal' })[0])
+    expect(services.actions.created).toEqual([])
+    expect(screen.getAllByRole('button', { name: 'Es otro animal' })).toHaveLength(1)
+    await user.click(screen.getByRole('button', { name: 'Es otro animal' }))
+
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
+    expect(services.actions.created).toHaveLength(1)
+    expect(services.similarCalls).toHaveLength(1)
+  })
+
+  it('"Es el mismo → ver ese reporte" opens that sighting, discards the draft and publishes nothing', async () => {
+    const { services, user, onCreated, onDone } = await open()
+    const similar = own()
+    services.similarRows = [similar]
+    await fill(user)
+    await user.click(publish())
+    expect(await screen.findByText(/descartamos este borrador/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Es el mismo → ver ese reporte' }))
+
+    expect(onCreated).toHaveBeenCalledWith(similar)
+    expect(onDone).toHaveBeenCalledWith(similar)
+    expect(services.actions.created).toEqual([])
+    expect(services.reverseCalls).toEqual([])
+  })
+
+  it('"Volver al formulario" keeps what was typed and never blocks publishing again', async () => {
+    const { services, user, onDone } = await open()
+    services.similarRows = [own()]
+    await fill(user)
+    await user.click(publish())
+    await screen.findByRole('region', { name: 'Ya tenés reportes parecidos' })
+    await user.click(screen.getByRole('button', { name: 'Volver al formulario' }))
+
+    expect(screen.getByLabelText('Descripción')).toHaveValue('Perro marrón, collar rojo')
+    expect(screen.queryByRole('region', { name: 'Ya tenés reportes parecidos' })).not.toBeInTheDocument()
+    services.similarRows = []
+    await user.click(publish())
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
+    expect(services.actions.created).toHaveLength(1)
+  })
+
+  it('ignores closed, other-species, older than 24 h and farther than 300 m sightings', async () => {
+    const { services, user, onDone } = await open()
+    services.similarRows = [
+      own({ closed_at: new Date().toISOString() }),
+      own({ species: 'cat' }),
+      own({ created_at: new Date(Date.now() - 25 * HOUR).toISOString() }),
+      own({ lat: -34.6035 + 0.004 }), // ~445 m
+    ]
+    await fill(user)
+    await user.click(publish())
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
+    expect(services.actions.created).toHaveLength(1)
+  })
+
+  it('lists the nearest first', async () => {
+    const { services, user } = await open()
+    services.similarRows = [own({ description: 'lejos', lat: -34.6035 + 0.002 }), own({ description: 'cerca', lat: -34.6035 + 0.0005 })]
+    await fill(user)
+    await user.click(publish())
+    const panel = await screen.findByRole('region', { name: 'Ya tenés reportes parecidos' })
+    const distances = within(panel).getAllByText(/^a \d+ m$/).map((node) => node.textContent)
+    expect(distances).toEqual(['a 80 m', 'a 250 m'])
+  })
+
+  it('publishes as today when the lookup fails', async () => {
+    const { services, user, onDone } = await open()
+    services.similarError = new Error('offline')
+    await fill(user)
+    await user.click(publish())
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
+    expect(services.actions.created).toHaveLength(1)
+  })
+
+  it('publishes as today when the lookup never answers', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const { services, user, onDone } = await open()
+      services.similarHangs = true
+      await fill(user)
+      await user.click(publish())
+      expect(onDone).not.toHaveBeenCalled()
+      await act(async () => vi.advanceTimersByTime(SIMILAR_LOOKUP_TIMEOUT_MS))
+      await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
+      expect(services.actions.created).toHaveLength(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('does not ask again after the user confirmed and the create failed', async () => {
+    const { services, user, onDone } = await open()
+    services.similarRows = [own()]
+    services.actions.createError = new Error('offline')
+    await fill(user)
+    await user.click(publish())
+    await user.click(await screen.findByRole('button', { name: 'Es otro animal' }))
+    await screen.findByText(/No pudimos publicar el reporte/)
+
+    services.actions.createError = null
+    await user.click(publish())
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
+    expect(services.similarCalls).toHaveLength(1)
+    expect(services.actions.created).toHaveLength(1)
+  })
+})
+
+describe('leaving with unsaved work (B9)', () => {
+  it.each([
+    ['Volver', (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole('button', { name: 'Volver' }))],
+    ['Escape', (user: ReturnType<typeof userEvent.setup>) => user.keyboard('{Escape}')],
+  ])('asks before discarding typed text (%s)', async (_name, leaveWith) => {
+    const { user, onClose } = await open()
+    await describe_(user, 'Perro')
+    await leaveWith(user)
+
+    const confirm = screen.getByRole('alertdialog', { name: '¿Descartar el reporte?' })
+    expect(within(confirm).getByRole('button', { name: 'Seguir editando' })).toBeInTheDocument()
+    expect(onClose).not.toHaveBeenCalled()
+
+    await user.click(within(confirm).getByRole('button', { name: 'Seguir editando' }))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Descripción')).toHaveValue('Perro')
+    expect(onClose).not.toHaveBeenCalled()
+
+    await leaveWith(user)
+    await user.click(screen.getByRole('button', { name: 'Descartar' }))
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks before discarding photos', async () => {
+    const { user, onClose } = await open()
+    await user.upload(screen.getByLabelText('Galería'), jpg())
+    await waitFor(() => expect(screen.getAllByRole('img')).toHaveLength(1))
+    await user.click(screen.getByRole('button', { name: 'Volver' }))
+    expect(screen.getByRole('alertdialog', { name: '¿Descartar el reporte?' })).toBeInTheDocument()
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('Escape on the question means "Seguir editando"', async () => {
+    const { user, onClose } = await open()
+    await describe_(user, 'Perro')
+    await user.click(screen.getByRole('button', { name: 'Volver' }))
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('leaves without asking when the form is empty again', async () => {
+    const { user, onClose } = await open()
+    await describe_(user, 'Perro')
+    await user.clear(screen.getByLabelText('Descripción'))
+    await user.click(screen.getByRole('button', { name: 'Volver' }))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('address suggestions by proximity (B7), through the form', () => {
+  it('lists the suggestion nearest to the spot of the report first', async () => {
+    const { services, user } = await open() // the GPS fix is in Buenos Aires
+    services.suggestions = [
+      { label: 'AV MITRE 1200, La Capital, Santa Fe', lat: -31.49, lng: -60.73 },
+      { label: 'AV MITRE 1200, Avellaneda, Buenos Aires', lat: -34.66, lng: -58.36 },
+    ]
+    await user.type(screen.getByLabelText('Buscar una dirección'), 'Av Mitre 1200')
+    const list = await screen.findByRole('list', { name: 'Direcciones sugeridas' })
+    expect(within(list).getAllByRole('button').map((b) => b.textContent)).toEqual([
+      'AV MITRE 1200, Avellaneda, Buenos Aires',
+      'AV MITRE 1200, La Capital, Santa Fe',
+    ])
   })
 })
