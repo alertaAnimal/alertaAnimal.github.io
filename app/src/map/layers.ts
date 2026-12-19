@@ -1,7 +1,8 @@
 import type { ExpressionSpecification, Map as MapLibreMap } from 'maplibre-gl'
 import { isStale } from '../sightings/filters'
-import type { LatLng, Sighting, Status } from '../sightings/source'
+import type { LatLng, Sighting, Species, Status } from '../sightings/source'
 import type { ResolvedTheme } from '../theme/theme'
+import { addSpeciesImages } from './speciesIcons'
 
 export const DEFAULT_VIEW = { lat: -34.6037, lng: -58.3816, zoom: 13 }
 
@@ -19,19 +20,20 @@ export const SIGHTINGS_SOURCE = 'sightings'
 export const USER_SOURCE = 'user'
 export const CLUSTER_LAYER = 'clusters'
 export const PIN_LAYER = 'sightings-pins'
+export const ICON_LAYER = 'sightings-icons'
 
 export type UserPosition = LatLng & { accuracy: number }
 
 type Point = { type: 'Point'; coordinates: [number, number] }
 type Collection<P> = { type: 'FeatureCollection'; features: { type: 'Feature'; geometry: Point; properties: P }[] }
 
-export function toFeatureCollection(sightings: Sighting[], now: number): Collection<{ id: string; status: Status; stale: boolean }> {
+export function toFeatureCollection(sightings: Sighting[], now: number): Collection<{ id: string; status: Status; species: Species; stale: boolean }> {
   return {
     type: 'FeatureCollection',
     features: sightings.map((s) => ({
       type: 'Feature',
       geometry: { type: 'Point', coordinates: [s.lng, s.lat] },
-      properties: { id: s.id, status: s.status, stale: isStale(s, now) },
+      properties: { id: s.id, status: s.status, species: s.species, stale: isStale(s, now) },
     })),
   }
 }
@@ -109,12 +111,26 @@ export function installLayers(map: MapLibreMap, sightings: Collection<unknown>, 
     filter: ['!', ['has', 'point_count']],
     paint: {
       'circle-color': statusColor,
-      'circle-radius': 10,
+      'circle-radius': 12,
       'circle-opacity': ['case', ['get', 'stale'], 0.4, 1],
       'circle-stroke-color': pinStroke,
       'circle-stroke-width': 2,
       'circle-stroke-opacity': ['case', ['get', 'stale'], 0.4, 1],
     },
+  })
+  // The species glyph sits inside the pin (the dark one on yellow, white on the other colors).
+  addSpeciesImages(map)
+  map.addLayer({
+    id: ICON_LAYER,
+    type: 'symbol',
+    source: SIGHTINGS_SOURCE,
+    filter: ['!', ['has', 'point_count']],
+    layout: {
+      'icon-image': ['concat', 'species-', ['get', 'species'], ['match', ['get', 'status'], 'lost', '-dark', '-light']],
+      'icon-allow-overlap': true,
+      'icon-ignore-placement': true,
+    },
+    paint: { 'icon-opacity': ['case', ['get', 'stale'], 0.4, 1] },
   })
 
   map.addSource(USER_SOURCE, { type: 'geojson', data: userFeatureCollection(user) as never })

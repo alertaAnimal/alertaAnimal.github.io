@@ -51,6 +51,41 @@ describe('MapView', () => {
     expect((map.getSource('sightings')!.data as { features: unknown[] }).features).toHaveLength(1)
   })
 
+  describe('species icons and legend (C4)', () => {
+    it('adds the species images once the style loads, and again after a theme switch drops them', () => {
+      const created: { onload?: () => void }[] = []
+      vi.stubGlobal(
+        'Image',
+        class {
+          src = ''
+          onload?: () => void
+          constructor() {
+            created.push(this)
+          }
+        },
+      )
+      const { rerender } = render(<MapView {...props()} />)
+      const map = lastMap()
+      map.emit('style.load')
+      created.forEach((image) => image.onload?.())
+      expect(map.images.size).toBe(6)
+      expect(map.layers.map((l) => l.id)).toContain('sightings-icons')
+
+      rerender(<MapView {...props({ theme: 'dark' })} />)
+      expect(map.images.size).toBe(0)
+      map.emit('style.load')
+      expect(map.images.size).toBe(6)
+      expect(map.layers.map((l) => l.id)).toContain('sightings-icons')
+    })
+
+    it('offers the legend over the map, closed until asked for', () => {
+      render(<MapView {...props()} />)
+      const toggle = screen.getByRole('button', { name: 'Referencias' })
+      expect(toggle).toHaveAttribute('aria-expanded', 'false')
+      expect(screen.queryByRole('group', { name: 'Referencias del mapa' })).not.toBeInTheDocument()
+    })
+  })
+
   it('adds a clustered GeoJSON source with cluster, count and pin layers', () => {
     render(<MapView {...props()} />)
     const map = lastMap()

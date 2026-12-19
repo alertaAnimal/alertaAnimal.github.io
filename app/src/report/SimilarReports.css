@@ -1,0 +1,46 @@
+/* "Ya tenés reportes parecidos" (T12): one card per similar report of the user. */
+.similar-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.similar-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.similar-photo {
+  flex: none;
+  width: 72px;
+  height: 72px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: var(--color-map-placeholder);
+}
+
+.similar-text {
+  flex: 1;
+  min-width: 140px;
+}
+
+.similar-meta {
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.similar-answer {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

@@ -27,3 +27,8 @@ export function filterSightings(sightings: Sighting[], filters: Filters, now: nu
       ageMs(s, now) <= AGE_LIMIT[filters.age],
   )
 }
+
+/** How many filters differ from the default (the badge on the phone's "Filtros" button). */
+export function countActiveFilters(filters: Filters): number {
+  return (Object.keys(DEFAULT_FILTERS) as (keyof Filters)[]).filter((key) => filters[key] !== DEFAULT_FILTERS[key]).length
+}

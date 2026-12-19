@@ -6,8 +6,13 @@ import { z } from 'zod'
 export const BODY_MAX = 1000
 /** What the database leaves in `body` when a comment is soft-deleted (L11: no hard delete). */
 export const DELETED_PLACEHOLDER = '[comentario eliminado]'
-/** Shown when the author's profile cannot be read. */
-export const UNKNOWN_AUTHOR = 'Alguien'
+/** Shown when the author has no name to show (profile unreadable, or its display name empty). */
+export const UNKNOWN_AUTHOR = 'Rescatista'
+
+/** The name to show for a profile's display name: the custom name, or "Rescatista" when it is missing or blank. */
+export function authorName(displayName: string | null | undefined): string {
+  return displayName?.trim() || UNKNOWN_AUTHOR
+}
 
 export const EMPTY_MESSAGE = 'Escribí un comentario.'
 export const TOO_LONG_MESSAGE = `El comentario puede tener hasta ${BODY_MAX} caracteres.`
@@ -53,7 +58,7 @@ export function parseComment(raw: unknown): Comment | null {
   const result = withAuthorSchema.safeParse(raw)
   if (!result.success) return null
   const { author, ...row } = result.data
-  return { ...row, author_name: author?.display_name || UNKNOWN_AUTHOR }
+  return { ...row, author_name: authorName(author?.display_name) }
 }
 
 /** Valid rows only; invalid ones are dropped. */

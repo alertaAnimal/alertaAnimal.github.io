@@ -604,13 +604,62 @@ button.history-item:focus-visible {
   pointer-events: auto;
 }
 
+/* Phones: one "Filtros" button; the chips sit in a sheet under it (on desktop the bar is always open, see the 900 px rules). */
 .filters {
-  display: flex;
-  align-items: center;
-  gap: 16px;
   max-width: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.filters-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 25%);
+}
+
+.filters-badge {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--color-primary-strong);
+  color: var(--color-on-primary);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.filters-panel {
+  display: none;
+}
+
+.filters[data-open='true'] .filters-panel {
+  width: min(100%, 360px);
+  max-height: min(60vh, 420px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px;
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: 0 2px 12px rgb(0 0 0 / 30%);
+}
+
+.chip-field-title {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.filters-panel .chip-group {
+  flex-wrap: wrap;
 }
 
 .chip-group {
@@ -741,6 +790,87 @@ button.history-item:focus-visible {
   color: var(--color-secondary);
   font-weight: 600;
   text-decoration: underline;
+}
+
+/* Legend: a small button in the top corner; the panel opens under it and folds again with the button. */
+.map-legend {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.map-legend-button {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 25%);
+  cursor: pointer;
+}
+
+.map-legend-button:focus-visible {
+  outline: 3px solid var(--color-secondary);
+  outline-offset: 2px;
+}
+
+.map-legend-panel {
+  padding: 12px 14px;
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 14px;
+  box-shadow: 0 2px 12px rgb(0 0 0 / 30%);
+}
+
+.map-legend-title {
+  margin: 0 0 6px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.map-legend-title:not(:first-child) {
+  margin-top: 12px;
+}
+
+.map-legend-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+
+.map-legend-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* The fill is the pin color (STATUS_COLOR); the ring keeps yellow visible on the light surface. */
+.legend-swatch {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--color-text);
+}
+
+.legend-icon {
+  flex: none;
+  color: var(--color-text);
 }
 
 .locate-button {
@@ -938,9 +1068,40 @@ button.history-item:focus-visible {
     border-radius: 0;
   }
 
-  .filters {
+  /* The bar is always open: no button, no title, no "Listo". */
+  .filters .filters-panel,
+  .filters[data-open] .filters-panel {
+    width: auto;
+    max-height: none;
+    overflow: visible;
+    display: flex;
+    flex-direction: row;
     flex-wrap: wrap;
-    overflow-x: visible;
+    align-items: center;
+    gap: 16px;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .filters-toggle,
+  .filters-done,
+  .chip-field-title {
+    display: none;
+  }
+
+  .chip-field {
+    display: contents;
+  }
+
+  .filters-panel .chip-group {
+    flex-wrap: nowrap;
+  }
+
+  /* Leaves the corner for the legend. */
+  .map-overlay {
+    right: 136px;
   }
 
   /* On desktop the report button lives in the top bar, so the locate button goes back to the corner, above the credit. */

@@ -5,6 +5,7 @@ import { useKeyboardInset } from '../useKeyboardInset'
 import type { SightingsActions } from './actions'
 import { formatAge } from './geo'
 import { SPECIES_LABEL, STATUS_LABEL } from './labels'
+import { directionsUrl, shareSighting } from './share'
 import type { Sighting } from './source'
 import { usePhotos } from './usePhotos'
 
@@ -48,6 +49,13 @@ export function SightingDetail({ sighting, now, onClose, actions, currentUserId,
       setClosing({ id: sighting.id, value: 'failed' })
     }
   }
+
+  const share = () =>
+    shareSighting(sighting, {
+      origin: window.location.origin,
+      share: typeof navigator.share === 'function' ? (data) => navigator.share(data) : undefined,
+      open: (url) => void window.open(url, '_blank', 'noopener,noreferrer'),
+    })
 
   return (
     <section
@@ -94,6 +102,21 @@ export function SightingDetail({ sighting, now, onClose, actions, currentUserId,
         <p className="detail-description">{sighting.description}</p>
         {sighting.address && <p className="detail-meta">{sighting.address}</p>}
         <p className="detail-meta">{formatAge(sighting.created_at, now)}</p>
+
+        <div className="detail-close-actions">
+          <button type="button" className="btn btn-outline btn-compact" onClick={() => void share()}>
+            Compartir
+          </button>
+          <a
+            className="btn btn-outline btn-compact"
+            style={{ textDecoration: 'none' }}
+            href={directionsUrl(sighting)}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Cómo llegar
+          </a>
+        </div>
 
         {isAuthor && closing === 'idle' && (
           <button type="button" className="btn btn-outline" onClick={() => setClosing({ id: sighting.id, value: 'confirm' })}>

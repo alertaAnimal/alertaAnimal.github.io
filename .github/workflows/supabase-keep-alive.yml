@@ -1,0 +1,31 @@
+name: supabase keep-alive
+
+# The free Supabase plan pauses a project after 7 days without activity.
+# One tiny read a day (the same public read the map does) keeps it awake.
+on:
+  schedule:
+    - cron: '17 9 * * *' # every day, 06:17 Buenos Aires
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read one sighting id from the main project
+        env:
+          SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY repository secret" >&2
+            exit 1
+          fi
+          curl --fail --silent --show-error --max-time 30 --retry 3 --retry-delay 20 \
+            --output /dev/null \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+            "$SUPABASE_URL/rest/v1/sightings?select=id&limit=1"
+          echo "Supabase answered"

@@ -1,14 +1,20 @@
-import { useEffect, useRef, useState } from 'react'
-import type { AddressSearch as AddressSearchService, AddressSuggestion } from './geocoding'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import type { LatLng } from '../sightings/source'
+import { sortByProximity, type AddressSearch as AddressSearchService, type AddressSuggestion } from './geocoding'
 
 export const ADDRESS_DEBOUNCE_MS = 400
 const MIN_QUERY_LENGTH = 3
 
-type Props = { search: AddressSearchService; onPick: (suggestion: AddressSuggestion) => void }
+type Props = {
+  search: AddressSearchService
+  onPick: (suggestion: AddressSuggestion) => void
+  /** Where the user is looking: suggestions are listed nearest to it first (all of them stay). */
+  near?: LatLng | null
+}
 type State = { status: 'idle' | 'loading' | 'ready' | 'error'; items: AddressSuggestion[] }
 
 /** Address box with debounced Georef AR suggestions. Typing never moves the map; picking a suggestion does. */
-export function AddressSearch({ search, onPick }: Props) {
+export function AddressSearch({ search, onPick, near }: Props) {
   const [query, setQuery] = useState('')
   const [state, setState] = useState<State>({ status: 'idle', items: [] })
   // The text set by picking a suggestion must not start a new search.
@@ -38,6 +44,8 @@ export function AddressSearch({ search, onPick }: Props) {
     }
   }, [query, search])
 
+  const items = useMemo(() => sortByProximity(state.items, near), [state.items, near])
+
   const choose = (suggestion: AddressSuggestion) => {
     picked.current = suggestion.label.trim()
     setQuery(suggestion.label)
@@ -59,9 +67,9 @@ export function AddressSearch({ search, onPick }: Props) {
         value={query}
         onChange={(event) => setQuery(event.target.value)}
       />
-      {state.items.length > 0 && (
+      {items.length > 0 && (
         <ul className="suggestions" aria-label="Direcciones sugeridas">
-          {state.items.map((item) => (
+          {items.map((item) => (
             <li key={`${item.label}|${item.lat}|${item.lng}`}>
               <button type="button" className="suggestion" onClick={() => choose(item)}>
                 {item.label}

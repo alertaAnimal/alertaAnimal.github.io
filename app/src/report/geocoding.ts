@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { distanceMeters } from '../sightings/geo'
 import type { LatLng } from '../sightings/source'
 
 // External geocoders behind app-owned interfaces. Both are plain GETs without custom headers
@@ -105,4 +106,13 @@ export function createNominatimReverse(fetchFn: FetchFn = (...args) => fetch(...
       return parseNominatimAddress(await getJson(fetchFn, `${NOMINATIM_URL}?${params}`))
     },
   }
+}
+
+/** The suggestions nearest to `from` first. Nothing is dropped; equally distant ones keep the service's order. */
+export function sortByProximity(items: AddressSuggestion[], from: LatLng | null | undefined): AddressSuggestion[] {
+  if (!from) return items
+  return items
+    .map((item, index) => ({ item, index, distance: distanceMeters(from, item) }))
+    .sort((a, b) => a.distance - b.distance || a.index - b.index)
+    .map(({ item }) => item)
 }

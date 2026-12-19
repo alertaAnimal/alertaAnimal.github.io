@@ -233,7 +233,17 @@ describe('subscribe', () => {
     const { author_name: _b, ...b } = makeComment({ author_id: 'carla' })
     change('INSERT', b)
     await flush()
-    expect(h.changes.map((c) => (c as { author_name: string }).author_name)).toEqual(['Alguien', 'Carla'])
+    expect(h.changes.map((c) => (c as { author_name: string }).author_name)).toEqual(['Rescatista', 'Carla'])
+  })
+
+  it('shows "Rescatista" when the profile name is blank', async () => {
+    const { client, change } = fakeClient({ profiles: { data: { display_name: '   ' } } })
+    const h = handlers()
+    createSupabaseCommentsSource(client).subscribe(SIGHTING_ID, h.value)
+    const { author_name: _n, ...row } = makeComment()
+    change('INSERT', row)
+    await flush()
+    expect(h.changes.map((c) => (c as { author_name: string }).author_name)).toEqual(['Rescatista'])
   })
 
   it('drops invalid rows and rows of another sighting', async () => {

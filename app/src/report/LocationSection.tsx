@@ -141,6 +141,8 @@ export function LocationSection({ search, theme, fallbackCenter, location, onLoc
       </div>
       <AddressSearch
         search={search}
+        // The spot the map shows now: where the pin is, else the GPS reading waiting for confirmation, else where the app map is.
+        near={location ?? target ?? fallbackCenter}
         onPick={(suggestion) => {
           setTarget({ lat: suggestion.lat, lng: suggestion.lng })
           choose({ lat: suggestion.lat, lng: suggestion.lng, source: 'address', label: suggestion.label })

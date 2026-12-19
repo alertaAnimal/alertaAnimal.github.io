@@ -17,6 +17,7 @@ export class FakeMap {
   sources = new globalThis.Map<string, FakeSource>()
   layers: { id: string; [key: string]: unknown }[] = []
   paint: Record<string, unknown> = {}
+  images = new globalThis.Map<string, { image: unknown; options?: Record<string, unknown> }>()
   zoom = 13
   bounds = { west: -58.4, south: -34.63, east: -58.36, north: -34.58 }
   center = { lng: -58.3816, lat: -34.6037 }
@@ -60,6 +61,14 @@ export class FakeMap {
     this.layers.push(layer)
   }
   styleLoaded = false
+  hasImage(id: string) {
+    return this.images.has(id)
+  }
+  addImage(id: string, image: unknown, options?: Record<string, unknown>) {
+    // Like maplibre: images can only be added once the style is loaded.
+    if (!this.styleLoaded) throw new Error('Style is not done loading.')
+    this.images.set(id, { image, options })
+  }
   getLayer(id: string) {
     return this.layers.find((layer) => layer.id === id)
   }
@@ -75,6 +84,7 @@ export class FakeMap {
     this.style = style
     this.sources.clear()
     this.layers = []
+    this.images.clear()
   }
   getCenter() {
     return { lng: this.center.lng, lat: this.center.lat }
