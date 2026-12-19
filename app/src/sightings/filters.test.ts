@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_FILTERS, HOUR, filterSightings, isStale } from './filters'
+import { DEFAULT_FILTERS, HOUR, countActiveFilters, filterSightings, isStale } from './filters'
 import { makeSighting } from './testing'
 
 const NOW = Date.parse('2026-05-10T12:00:00.000Z')
@@ -56,5 +56,21 @@ describe('isStale', () => {
 
   it('is not stale when recent', () => {
     expect(isStale(makeSighting({ created_at: hoursAgo(1) }), NOW)).toBe(false)
+  })
+})
+
+describe('countActiveFilters (C5)', () => {
+  it('is 0 with the default filters', () => {
+    expect(countActiveFilters(DEFAULT_FILTERS)).toBe(0)
+  })
+
+  it('counts each filter that differs from its default', () => {
+    expect(countActiveFilters({ ...DEFAULT_FILTERS, species: 'cat' })).toBe(1)
+    expect(countActiveFilters({ ...DEFAULT_FILTERS, species: 'cat', status: 'injured' })).toBe(2)
+    expect(countActiveFilters({ species: 'dog', status: 'lost', age: '24h' })).toBe(3)
+  })
+
+  it('counts the age filter when it is not "Todas"', () => {
+    expect(countActiveFilters({ ...DEFAULT_FILTERS, age: '72h' })).toBe(1)
   })
 })

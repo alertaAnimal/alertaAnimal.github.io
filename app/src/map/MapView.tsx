@@ -2,6 +2,7 @@ import { Map as MapLibreMap, setWorkerUrl, type GeoJSONSource } from 'maplibre-g
 import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Legend } from '../sightings/Legend'
 import type { Bbox, LatLng, Sighting } from '../sightings/source'
 import type { ResolvedTheme } from '../theme/theme'
 import {
@@ -119,6 +120,7 @@ export function MapView({ theme, sightings, now, user, flyTarget, onViewportChan
     <>
       <div ref={container} className="map-canvas" />
       <MapAttribution interacted={interacted} />
+      <Legend />
     </>
   )
 }
