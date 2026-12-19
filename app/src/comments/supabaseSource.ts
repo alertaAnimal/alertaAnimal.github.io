@@ -3,7 +3,7 @@ import { z } from 'zod'
 import type { ConnectionStatus } from '../sightings/source'
 import { REQUEST_TIMEOUT_MS, bounded } from '../sightings/supabaseActions'
 import { getSupabaseClient } from '../supabaseClient'
-import { UNKNOWN_AUTHOR, parseComment, parseCommentRow, parseComments, type Comment } from './schema'
+import { UNKNOWN_AUTHOR, authorName, parseComment, parseCommentRow, parseComments, type Comment } from './schema'
 import type { CommentHandlers, CommentsSource, NewComment } from './source'
 
 export type CommentsClientLike = Pick<SupabaseClient, 'from' | 'channel' | 'removeChannel'>
@@ -44,7 +44,7 @@ export function createSupabaseCommentsSource(
       )
       const profile = profileSchema.safeParse(data)
       if (error || !profile.success) throw new Error('profile not found')
-      return profile.data.display_name
+      return authorName(profile.data.display_name)
     })()
     names.set(authorId, lookup)
     // A failed lookup is not remembered: the next event of that author tries again.

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { createCommentsSource } from './comments/supabaseSource'
 import type { CommentsSource } from './comments/source'
 import { createAuthService, type AuthService } from './auth/auth'
@@ -14,6 +14,7 @@ import { createReportServices, type ReportServices } from './report/services'
 import type { HistorySource } from './settings/historySource'
 import { SettingsDialog } from './settings/SettingsDialog'
 import { createHistorySource } from './settings/supabaseHistory'
+import { createSightingLookup, sightingIdFromSearch, type SightingLookup } from './sightings/deepLink'
 import { DEFAULT_FILTERS, filterSightings, type Filters } from './sightings/filters'
 import { FilterBar } from './sightings/FilterBar'
 import { inBbox } from './sightings/geo'
@@ -29,6 +30,8 @@ import { useMediaQuery } from './useMediaQuery'
 import { useNow } from './useNow'
 
 const DESKTOP_QUERY = '(min-width: 900px)'
+const LINK_GONE = 'Ese avistamiento ya no está disponible.'
+const LINK_FAILED = 'No pudimos abrir el avistamiento. Probá de nuevo más tarde.'
 
 type Props = {
   source?: SightingsSource | null
@@ -36,16 +39,19 @@ type Props = {
   report?: ReportServices | null
   comments?: CommentsSource | null
   history?: HistorySource | null
+  /** Finds the sighting a `?avistamiento=<id>` link points to. */
+  lookup?: SightingLookup | null
 }
 
-/** `source`, `auth`, `report`, `comments` and `history` are for tests; by default the real ones are built from the VITE_SUPABASE_* variables. */
-export default function App({ source: injected, auth: injectedAuth, report: injectedReport, comments: injectedComments, history: injectedHistory }: Props) {
+/** `source`, `auth`, `report`, `comments`, `history` and `lookup` are for tests; by default the real ones are built from the VITE_SUPABASE_* variables. */
+export default function App({ source: injected, auth: injectedAuth, report: injectedReport, comments: injectedComments, history: injectedHistory, lookup: injectedLookup }: Props) {
   const { theme, choose } = useTheme()
   const source = useMemo(() => (injected !== undefined ? injected : createSightingsSource(import.meta.env)), [injected])
   const auth = useMemo(() => (injectedAuth !== undefined ? injectedAuth : createAuthService(import.meta.env)), [injectedAuth])
   const report = useMemo(() => (injectedReport !== undefined ? injectedReport : createReportServices(import.meta.env)), [injectedReport])
   const comments = useMemo(() => (injectedComments !== undefined ? injectedComments : createCommentsSource(import.meta.env)), [injectedComments])
   const history = useMemo(() => (injectedHistory !== undefined ? injectedHistory : createHistorySource(import.meta.env)), [injectedHistory])
+  const lookup = useMemo(() => (injectedLookup !== undefined ? injectedLookup : createSightingLookup(import.meta.env)), [injectedLookup])
   const { user, ready } = useAuth(auth)
   const [signInOpen, setSignInOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -74,7 +80,30 @@ export default function App({ source: injected, auth: injectedAuth, report: inje
     () => (geo.position ? nearbyRows(filterSightings([...sightings.values()], filters, now), geo.position) : []),
     [sightings, geo.position, filters, now],
   )
+  // A link to one sighting (`?avistamiento=<id>`), read once when the app opens.
+  const [linkedId] = useState(() => sightingIdFromSearch(window.location.search))
+  const [linkProblem, setLinkProblem] = useState<string | null>(null)
   const selected = selectedId ? sightings.get(selectedId) : undefined
+
+  useEffect(() => {
+    if (!linkedId || !lookup) return
+    let active = true
+    lookup.find(linkedId).then(
+      (found) => {
+        if (!active) return
+        if (!found || found.closed_at !== null) return setLinkProblem(LINK_GONE)
+        upsertLocal(found) // the store may not hold it yet (it can be outside the loaded area)
+        setSelectedId(found.id)
+        setFlyTarget({ lat: found.lat, lng: found.lng })
+      },
+      () => {
+        if (active) setLinkProblem(LINK_FAILED)
+      },
+    )
+    return () => {
+      active = false
+    }
+  }, [linkedId, lookup, upsertLocal])
 
   // After pressing "Mi ubicación", center on the first fix (adjusting state while rendering, as React documents).
   if (centerOnFix && geo.position) {
@@ -94,6 +123,7 @@ export default function App({ source: injected, auth: injectedAuth, report: inje
     requestArea(bbox)
   }
   const openSighting = (sighting: Sighting) => {
+    setLinkProblem(null)
     setSelectedId(sighting.id)
     setFlyTarget({ lat: sighting.lat, lng: sighting.lng })
   }
@@ -151,7 +181,10 @@ export default function App({ source: injected, auth: injectedAuth, report: inje
             user={geo.position}
             flyTarget={flyTarget}
             onViewportChange={onViewportChange}
-            onSelect={setSelectedId}
+            onSelect={(id) => {
+              setLinkProblem(null)
+              setSelectedId(id)
+            }}
           />
           <div className="map-overlay">
             <FilterBar filters={filters} onChange={setFilters} />
@@ -163,6 +196,11 @@ export default function App({ source: injected, auth: injectedAuth, report: inje
             {source && status === 'connected' && <p className="pill pill-live">{geo.position ? `En vivo · ${rows.length} cerca` : 'En vivo'}</p>}
             {source && status === 'disconnected' && <p className="pill pill-warn">Reconectando…</p>}
             {loadError && <p className="pill pill-warn">No pudimos cargar los avistamientos.</p>}
+            {linkProblem && (
+              <p className="notice" role="status">
+                {linkProblem}
+              </p>
+            )}
             {geo.message && (
               <p className="notice" role="status">
                 {geo.message}

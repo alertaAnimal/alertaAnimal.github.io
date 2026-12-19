@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { initialsOf } from '../auth/name'
 import { formatAge } from '../sightings/geo'
 import { commentCountLabel } from './labels'
@@ -48,8 +48,12 @@ export function CommentSection({ source, sightingId, currentUserId, onSignIn, no
     listRef.current?.querySelector(`[data-comment-id="${id}"]`)?.scrollIntoView?.({ block: 'nearest' })
   }, [comments])
 
-  const submit = async (event: FormEvent) => {
+  const submit = (event: FormEvent) => {
     event.preventDefault()
+    return send()
+  }
+
+  const send = async () => {
     if (sending) return
     const parsed = validateBody(text)
     if (!parsed.ok) return setProblem(parsed.message)
@@ -65,6 +69,14 @@ export function CommentSection({ source, sightingId, currentUserId, onSignIn, no
     } finally {
       setSending(false)
     }
+  }
+
+  // Ctrl+Enter (Cmd+Enter on Mac) sends, through the same path as the button; plain Enter stays a newline.
+  const sendWithShortcut = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.code !== 'Enter' && event.code !== 'NumpadEnter') return
+    if (!(event.ctrlKey || event.metaKey) || event.nativeEvent.isComposing) return
+    event.preventDefault()
+    void send()
   }
 
   const confirmDelete = async (comment: Comment) => {
@@ -195,6 +207,7 @@ export function CommentSection({ source, sightingId, currentUserId, onSignIn, no
                 setText(event.target.value)
                 setProblem(null)
               }}
+              onKeyDown={sendWithShortcut}
             />
             <button type="submit" className="icon-button composer-send" aria-label="Enviar comentario" disabled={sending}>
               <span aria-hidden="true">→</span>

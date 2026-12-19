@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { SightingDetail } from './SightingDetail'
 import { FakeCommentsSource, makeComment } from '../comments/testing'
 import { FakeActions, makeSighting } from './testing'
@@ -201,5 +201,51 @@ describe('comments', () => {
     vi.stubGlobal('innerHeight', 800)
     render2()
     expect(screen.getByRole('dialog', { name: 'Detalle del avistamiento' }).style.getPropertyValue('--keyboard-inset')).toBe('300px')
+  })
+})
+
+describe('sharing and directions', () => {
+  const sighting = makeSighting({ status: 'injured', species: 'dog', address: 'Av. Mitre 1200', author_id: 'secret-author-id', lat: -34.6035, lng: -58.3815 })
+  const draw = () => {
+    render(<SightingDetail sighting={sighting} now={now} onClose={vi.fn()} actions={null} currentUserId={null} onSightingClosed={vi.fn()} />)
+    return userEvent.setup()
+  }
+  const link = () => `${window.location.origin}/?avistamiento=${sighting.id}`
+
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, 'share')
+    vi.restoreAllMocks()
+  })
+
+  it('shares through the Web Share API when the browser has it', async () => {
+    const share = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'share', { configurable: true, value: share })
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+    const user = draw()
+    await user.click(screen.getByRole('button', { name: 'Compartir' }))
+    expect(share).toHaveBeenCalledWith({ title: 'AlertaAnimal', text: 'Herido · Perro\nCerca de Av. Mitre 1200', url: link() })
+    expect(open).not.toHaveBeenCalled()
+  })
+
+  it('opens WhatsApp with the message and the link of the sighting when it cannot share', async () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+    const user = draw()
+    await user.click(screen.getByRole('button', { name: 'Compartir' }))
+    expect(open).toHaveBeenCalledTimes(1)
+    const [url, target, features] = open.mock.calls[0]
+    expect(target).toBe('_blank')
+    expect(features).toContain('noopener')
+    const text = new URL(String(url)).searchParams.get('text')
+    expect(String(url).startsWith('https://wa.me/?text=')).toBe(true)
+    expect(text).toBe(`Herido · Perro\nCerca de Av. Mitre 1200\n${link()}`)
+    expect(String(url)).not.toContain('secret-author-id')
+  })
+
+  it('offers "Cómo llegar" as a new-tab link to the public point', () => {
+    draw()
+    const directions = screen.getByRole('link', { name: 'Cómo llegar' })
+    expect(directions).toHaveAttribute('href', 'https://www.google.com/maps/dir/?api=1&destination=-34.6035,-58.3815')
+    expect(directions).toHaveAttribute('target', '_blank')
+    expect(directions.getAttribute('rel')).toContain('noopener')
   })
 })

@@ -66,6 +66,18 @@ describe('parseComment', () => {
     expect(parseComment(raw)?.author_name).toBe(UNKNOWN_AUTHOR)
   })
 
+  it.each([
+    ['empty', ''],
+    ['blank', '   '],
+  ])('shows "Rescatista" when the profile name is %s, and when there is no profile', (_, display_name) => {
+    expect(parseComment({ ...row(), author: { display_name } })?.author_name).toBe('Rescatista')
+    expect(parseComment({ ...row(), author: null })?.author_name).toBe('Rescatista')
+  })
+
+  it('keeps a custom name as written, without surrounding spaces', () => {
+    expect(parseComment({ ...row(), author: { display_name: '  Lucía ' } })?.author_name).toBe('Lucía')
+  })
+
   it('drops the embedded object from the result', () => {
     expect(parseComment({ ...row(), author: { display_name: 'Lucía' } })).not.toHaveProperty('author')
   })

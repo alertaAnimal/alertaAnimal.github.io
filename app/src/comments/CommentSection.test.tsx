@@ -29,6 +29,18 @@ async function write(user: ReturnType<typeof userEvent.setup>, text: string) {
   await user.paste(text)
 }
 
+describe('author names', () => {
+  it('shows "Rescatista" for an author without a name, in comments and replies', async () => {
+    const top = makeComment({ body: 'Lo vi en la plaza', author_name: 'Rescatista', created_at: at(50) })
+    setup({ rows: [top, makeComment({ body: 'Yo también', parent_id: top.id, author_name: 'Rescatista', created_at: at(52) })] })
+    await screen.findByText('Yo también')
+    expect(within(articleOf('Lo vi en la plaza')).getByText('Rescatista')).toBeInTheDocument()
+    expect(within(articleOf('Yo también')).getByText('Rescatista')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Responder a Rescatista' })).toBeInTheDocument()
+    expect(screen.queryByText('Alguien')).not.toBeInTheDocument()
+  })
+})
+
 describe('reading the thread', () => {
   it('shows the comments in chronological order with author name and relative time', async () => {
     const rows = [
@@ -231,6 +243,59 @@ describe('commenting', () => {
     expect(await screen.findByText('Hola', { selector: 'p' })).toBeInTheDocument()
     expect(source.added).toHaveLength(1)
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+})
+
+describe('sending with the keyboard', () => {
+  it.each([
+    ['Ctrl+Enter', '{Control>}{Enter}{/Control}'],
+    ['Cmd+Enter', '{Meta>}{Enter}{/Meta}'],
+  ])('%s sends the comment, like the button', async (_, keys) => {
+    const { source, user } = setup()
+    await screen.findByText('Sin comentarios')
+    await write(user, 'Lo vi en la plaza')
+    await user.keyboard(keys)
+    expect(source.added).toEqual([{ sightingId: SIGHTING_ID, parentId: null, body: 'Lo vi en la plaza' }])
+    expect(await screen.findByText('Lo vi en la plaza', { selector: 'p' })).toBeInTheDocument()
+    expect(composer()).toHaveValue('')
+  })
+
+  it('plain Enter inserts a newline and sends nothing', async () => {
+    const { source, user } = setup()
+    await screen.findByText('Sin comentarios')
+    await write(user, 'Primera línea')
+    await user.keyboard('{Enter}Segunda')
+    expect(composer()).toHaveValue('Primera línea\nSegunda')
+    expect(source.added).toEqual([])
+  })
+
+  it('Ctrl+Enter validates like the button: an empty comment shows the message and sends nothing', async () => {
+    const { source, user } = setup()
+    await screen.findByText('Sin comentarios')
+    await user.click(composer())
+    await user.keyboard('{Control>}{Enter}{/Control}')
+    expect(screen.getByRole('alert')).toHaveTextContent('Escribí un comentario.')
+    expect(source.added).toEqual([])
+    expect(composer()).toHaveValue('')
+  })
+
+  it('Ctrl+Enter sends a reply under the comment it answers', async () => {
+    const top = makeComment({ body: 'Lo vi en la plaza', author_name: 'Martín', created_at: at(50) })
+    const { source, user } = setup({ rows: [top] })
+    await screen.findByText('Lo vi en la plaza')
+    await user.click(screen.getByRole('button', { name: 'Responder a Martín' }))
+    await user.type(composer(), 'Voy para allá')
+    await user.keyboard('{Control>}{Enter}{/Control}')
+    expect(source.added).toEqual([{ sightingId: SIGHTING_ID, parentId: top.id, body: 'Voy para allá' }])
+  })
+
+  it('does not send twice while a send is in flight', async () => {
+    const { source, user } = setup()
+    await screen.findByText('Sin comentarios')
+    await write(user, 'Una vez')
+    await user.keyboard('{Control>}{Enter}{Enter}{/Control}')
+    await screen.findByText('Una vez', { selector: 'p' })
+    expect(source.added).toHaveLength(1)
   })
 })
 
